@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>About Us & How It Works - AI-Civic Platform</title>
+    <link rel="stylesheet" href="/static/styles.css">
+    <script>
+        (function () {
+            var savedLang = localStorage.getItem('site_lang') || localStorage.getItem('civic_platform_lang') || 'en';
+            document.documentElement.setAttribute('data-lang', savedLang);
+            document.documentElement.lang = savedLang;
+        })();
+    </script>
+</head>
+<body>
+    <header>
+        <nav>
+            <div class="nav-left">
+                {% if user_name and role != 'guest' %}
+                    <a href="/profile" style="text-decoration: none; color: inherit;">
+                        <div class="user-profile-pill clickable" title="View Profile">
+                            {% if profile_pic %}
+                                <img src="{{ profile_pic }}" alt="{{ user_name }}" class="user-avatar-sm" style="object-fit: cover;">
+                            {% else %}
+                                <div class="user-avatar-sm">{{ user_name[0]|upper }}</div>
+                            {% endif %}
+                            <span>{{ user_name }}</span>
+                            <span style="font-size: 0.72rem; background: #e2e8f0; padding: 2px 6px; border-radius: 10px; color: #475569;">
+                                {{ role|capitalize if role else 'Citizen' }}
+                            </span>
+                        </div>
+                    </a>
+                {% elif user_name %}
+                    <div class="user-profile-pill" title="Guest Citizen">
+                        <div class="user-avatar-sm">G</div>
+                        <span>{{ user_name }}</span>
+                    </div>
+                {% endif %}
+                <a href="/" style="text-decoration: none;">
+                    <h2 class="brand-title" data-i18n="nav_brand">AI-Civic Platform</h2>
+                </a>
+            </div>
+
+            <ul>
+                <li><a href="/" data-i18n="nav_home">Home</a></li>
+                <li><a href="/about" style="color: var(--color-purple);" data-i18n="nav_about">About Us</a></li>
+                <li><a href="/track" data-i18n="nav_track">Track Ticket</a></li>
+                <li><a href="/dashboard" data-i18n="nav_dashboard">Dashboard</a></li>
+                {% if role == 'admin' %}
+                    <li><a href="/admin" data-i18n="nav_control_panel">Control Panel</a></li>
+                {% endif %}
+                {% if user_name and role != 'guest' %}
+                    <li><a href="/profile" data-i18n="nav_profile">Profile</a></li>
+                {% endif %}
+                <li><a href="/report" class="nav-btn" data-i18n="nav_report">Report Issue</a></li>
+                {% if user_name or role %}
+                    <li><a href="/logout" data-i18n="nav_logout">Logout</a></li>
+                {% else %}
+                    <li><a href="/login" data-i18n="nav_login">Login</a></li>
+                {% endif %}
+                <li>
+                    <button type="button" class="lang-toggle-btn" onclick="toggleCivicLanguage()" title="Switch Language / भाषा बदलें">
+                        <span>🌐</span> <span class="lang-pill lang-en active">EN</span> <span class="lang-sep">|</span> <span class="lang-pill lang-hi">हिंदी</span>
+                    </button>
+                </li>
+            </ul>
+        </nav>
+    </header>
+
+    <main>
+        <!-- About Hero Section -->
+        <section class="about-hero">
+            <div class="hero-badge-pill" style="background: white; border-color: #cbd5e1;">
+                <span class="hero-badge-dot"></span>
+                <span data-i18n="about_badge">Bridging Citizens & Municipal Governance</span>
+            </div>
+            <h1 data-i18n="about_hero_title">About Us & How It Works</h1>
+            <p class="sub" data-i18n="about_hero_sub">
+                The AI-Civic Platform transforms urban governance by combining zero-shot Computer Vision AI, forensic anti-fake verification, and crowd-sourced priority escalation to resolve civic issues faster.
+            </p>
+        </section>
+
+        <!-- Mission & Vision -->
+        <section class="mission-card">
+            <div class="mission-grid">
+                <div class="mission-item">
+                    <h3><span>🎯</span> <span data-i18n="about_mission_title">Our Mission</span></h3>
+                    <p data-i18n="about_mission_desc">
+                        To eliminate bureaucratic inertia, lost paper complaints, and manual triage delays. We empower every citizen to report local infrastructure defects with their smartphone while ensuring municipal crews receive authenticated, deduplicated, and geo-targeted work orders.
+                    </p>
+                </div>
+                <div class="mission-item">
+                    <h3><span>🌟</span> <span data-i18n="about_vision_title">Our Vision</span></h3>
+                    <p data-i18n="about_vision_desc">
+                        A transparent, responsive smart city where public hazards—from cratered roads to blocked intersections and overflowing garbage heaps—are identified, verified by AI, prioritized by community volume, and resolved within hours rather than weeks.
+                    </p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Step-by-Step Workflow ("How It Works") -->
+        <section style="margin-bottom: 4rem;">
+            <div class="section-header">
+                <div class="tagline" data-i18n="about_wf_tagline">End-to-End Architecture</div>
+                <h2 data-i18n="about_wf_title">The 4-Step Intelligent Workflow</h2>
+                <p data-i18n="about_wf_desc">How an authentic smartphone photograph turns into an actionable government dispatch in real time.</p>
+            </div>
+
+            <div class="workflow-timeline">
+                <!-- Step 1 -->
+                <div class="workflow-row">
+                    <div class="workflow-num">1</div>
+                    <div class="workflow-body">
+                        <h3 data-i18n="about_step1_title">Capture & Pin Exact Location</h3>
+                        <p data-i18n="about_step1_desc">
+                            Citizens capture a photo of the civic problem on the street. With one tap on <strong>"Auto-Detect GPS"</strong>, the platform queries browser geolocation APIs to fetch high-precision coordinates (latitude and longitude) and street addresses, pinning the exact municipal ward.
+                        </p>
+                        <span class="workflow-pill">📍 One-Click GPS Geotagging • Accurate Field Navigation</span>
+                    </div>
+                </div>
+
+                <!-- Step 2 -->
+                <div class="workflow-row">
+                    <div class="workflow-num">2</div>
+                    <div class="workflow-body">
+                        <h3 data-i18n="about_step2_title">CLIP AI & Anti-Fake Verification</h3>
+                        <p data-i18n="about_step2_desc">
+                            Before a ticket is registered, our multimodal CLIP zero-shot vision model executes a forensic verification suite. It screens image metadata to detect AI-generated renders (Midjourney, DALL-E, Stable Diffusion), rejects mobile screenshots or blurry uploads, and semantically confirms category alignment with civic infrastructure.
+                        </p>
+                        <span class="workflow-pill">🤖 Zero-Shot CLIP Vision • AI-Generated & Screenshot Blocking</span>
+                    </div>
+                </div>
+
+                <!-- Step 3 -->
+                <div class="workflow-row">
+                    <div class="workflow-num">3</div>
+                    <div class="workflow-body">
+                        <h3 data-i18n="about_step3_title">Smart Deduplication & Priority Boost</h3>
+                        <p data-i18n="about_step3_desc">
+                            When multiple citizens report the same pothole or garbage pile in the same ward, our system does not create redundant duplicate tickets. Instead, it aggregates reports under the existing ticket and dynamically boosts its priority:
+                        </p>
+                        <div style="display: flex; gap: 0.5rem; flex-wrap: wrap; margin-top: 0.5rem;">
+                            <span class="badge badge-priority-normal">1-4 Reports: NORMAL</span>
+                            <span class="badge badge-priority-high">5-14 Reports: HIGH Priority</span>
+                            <span class="badge badge-priority-critical">15+ Reports: CRITICAL (High Impact)</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Step 4 -->
+                <div class="workflow-row">
+                    <div class="workflow-num">4</div>
+                    <div class="workflow-body">
+                        <h3 data-i18n="about_step4_title">Direct Department Routing</h3>
+                        <p data-i18n="about_step4_desc">
+                            Verified grievances automatically generate official government tracking IDs (e.g. <code>GOV-XXXXXX</code>) and route directly into the operational queue of the responsible department (PWD, Traffic Police, or Municipal Sanitation) without intermediate administrative gatekeeping.
+                        </p>
+                        <span class="workflow-pill">🏛️ Automated Work Order Generation • Instant Portal Dispatch</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Supported Departments & Categories -->
+        <section id="departments" style="margin-bottom: 4rem;">
+            <div class="section-header">
+                <div class="tagline">Operational Coverage</div>
+                <h2 data-i18n="footer_depts">Supported Municipal Departments</h2>
+                <p>Every grievance is mapped directly to the designated municipal agency responsible for resolution.</p>
+            </div>
+
+            <div class="dept-grid">
+                <!-- Dept 1 -->
+                <div class="dept-card">
+                    <div class="dept-header">
+                        <h3 data-i18n="footer_pwd">Public Works Department (PWD)</h3>
+                        <span class="badge badge-dept">PWD_ROADS_01</span>
+                    </div>
+                    <p>Responsible for the structural integrity of primary roads, flyovers, expressways, pedestrian walkways, and bridge spans.</p>
+                    <div class="dept-tags">
+                        <span class="dept-tag">Road Potholes</span>
+                        <span class="dept-tag">Asphalt Cracks</span>
+                        <span class="dept-tag">Damaged Curbs</span>
+                        <span class="dept-tag">Broken Manholes</span>
+                        <span class="dept-tag">Sinkholes</span>
+                    </div>
+                </div>
+
+                <!-- Dept 2 -->
+                <div class="dept-card">
+                    <div class="dept-header">
+                        <h3 data-i18n="footer_traffic">City Traffic Police</h3>
+                        <span class="badge badge-dept">TRAFFIC_CTRL_03</span>
+                    </div>
+                    <p>Oversees vehicular movement, traffic light operations, emergency corridor clearance, and dangerous roadside obstructions.</p>
+                    <div class="dept-tags">
+                        <span class="dept-tag">Traffic Congestion</span>
+                        <span class="dept-tag">Broken Signals</span>
+                        <span class="dept-tag">Illegal Parking</span>
+                        <span class="dept-tag">Roadblocks</span>
+                        <span class="dept-tag">Intersection Hazards</span>
+                    </div>
+                </div>
+
+                <!-- Dept 3 -->
+                <div class="dept-card">
+                    <div class="dept-header">
+                        <h3 data-i18n="footer_sanitation">Municipal Sanitation Department</h3>
+                        <span class="badge badge-dept">MUNI_SAN_02</span>
+                    </div>
+                    <p>Maintains public hygiene, solid waste collection, garbage clearing, dumpster management, and neighborhood sanitation.</p>
+                    <div class="dept-tags">
+                        <span class="dept-tag">Garbage Dumps</span>
+                        <span class="dept-tag">Overflowing Bins</span>
+                        <span class="dept-tag">Hazardous Waste</span>
+                        <span class="dept-tag">Litter Heaps</span>
+                        <span class="dept-tag">Sanitation Hazards</span>
+                    </div>
+                </div>
+
+                <!-- Dept 4 -->
+                <div class="dept-card">
+                    <div class="dept-header">
+                        <h3 data-i18n="footer_grievance">Municipal General Grievance Cell</h3>
+                        <span class="badge badge-dept">MUNI_GEN_04</span>
+                    </div>
+                    <p>Central municipal coordination cell addressing streetlighting, drainage infrastructure, water leakage, and public utility hazards.</p>
+                    <div class="dept-tags">
+                        <span class="dept-tag">Broken Streetlights</span>
+                        <span class="dept-tag">Water Main Leakage</span>
+                        <span class="dept-tag">Drainage Overflows</span>
+                        <span class="dept-tag">Public Utilities</span>
+                        <span class="dept-tag">General Inquiries</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Citizen FAQ Section -->
+        <section style="margin-bottom: 4rem;">
+            <div class="section-header">
+                <div class="tagline">Frequently Asked Questions</div>
+                <h2>Everything Citizens Need to Know</h2>
+                <p>Common questions about photo verification, ticket routing, and resolution tracking.</p>
+            </div>
+
+            <div class="faq-grid">
+                <details class="faq-card" open>
+                    <summary>Why was my photo rejected by the AI vision system?</summary>
+                    <p>
+                        Our platform employs CLIP zero-shot vision intelligence alongside anti-fake forensic metadata checks. Submissions are rejected if the photo is AI-generated (e.g. Midjourney, DALL-E, Stable Diffusion), is a mobile screenshot, has a resolution smaller than 300x250 pixels, or depicts non-civic subjects such as indoor portraits, selfies, pets, or food.
+                    </p>
+                </details>
+
+                <details class="faq-card">
+                    <summary>What happens if someone already reported the issue on my street?</summary>
+                    <p>
+                        You don't need to worry! Our area deduplication engine automatically matches incoming submissions with active tickets in the same vicinity and category. Instead of cluttering the system with duplicate work orders, your report is counted as an additional citizen confirmation, escalating the ticket's priority level.
+                    </p>
+                </details>
+
+                <details class="faq-card">
+                    <summary>How does the automated priority escalation work?</summary>
+                    <p>
+                        A single verified report starts at <strong>NORMAL</strong> priority. When 5 or more unique citizen submissions confirm the same problem, priority automatically jumps to <strong>HIGH</strong>. At 15 or more reports, the grievance is elevated to <strong>CRITICAL (High Impact)</strong>, dispatching emergency alerts to field supervisors.
+                    </p>
+                </details>
+
+                <details class="faq-card">
+                    <summary>How do I track the progress of my reported issue?</summary>
+                    <p>
+                        Every valid report generates an official reference ID (e.g., <code>GOV-B92F1A</code>). You can visit the public <a href="/dashboard" style="color: var(--color-blue); font-weight: 600;">Citizen Dashboard</a> at any time to inspect ticket details, view assigned departments, review priority status, and see field updates.
+                    </p>
+                </details>
+
+                <details class="faq-card">
+                    <summary>Do I need to create an account to report an issue?</summary>
+                    <p>
+                        No! Citizens can submit grievances immediately without registration. However, creating an account or logging in provides administrative features for municipal staff and allows you to easily track your personal submissions.
+                    </p>
+                </details>
+            </div>
+        </section>
+
+        <!-- CTA Callout Banner -->
+        <section class="cta-banner">
+            <h2 data-i18n="cta_banner_title">Take Action for Your Neighborhood Today</h2>
+            <p data-i18n="cta_banner_desc">Help municipal crews discover and fix infrastructure problems faster by submitting an AI-verified report.</p>
+            <div style="display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap;">
+                <a href="/report" class="btn-white">
+                    <span data-i18n="nav_report">📸 Report an Issue</span>
+                    <span style="font-size: 1.2rem;">→</span>
+                </a>
+                <a href="/dashboard" class="btn-white" style="background: transparent; color: white !important; border: 2px solid white;">
+                    <span data-i18n="footer_dash_link">📊 View Citizen Dashboard</span>
+                </a>
+            </div>
+        </section>
+    </main>
+
+    <!-- Modern Civic Footer -->
+    <footer class="modern-footer">
+        <div class="footer-grid">
+            <div class="footer-col">
+                <h4 style="font-size: 1.25rem; font-weight: 800; background: var(--gradient-primary); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;" data-i18n="nav_brand">AI-Civic Platform</h4>
+                <p style="margin-bottom: 1rem;" data-i18n="footer_brand_desc">
+                    Autonomous Civic Grievance & Dispatch Platform powered by Computer Vision AI, zero-shot visual verification, and area-based crowd escalation.
+                </p>
+                <div style="display: flex; gap: 0.5rem; align-items: center; font-size: 0.85rem; color: #10b981;">
+                    <span style="width: 8px; height: 8px; border-radius: 50%; background: #10b981; display: inline-block;"></span>
+                    <span data-i18n="footer_status">Municipal Dispatch Gateways Operational</span>
+                </div>
+            </div>
+
+            <div class="footer-col">
+                <h4 data-i18n="footer_nav">Navigation</h4>
+                <ul>
+                    <li><a href="/" data-i18n="nav_home">Home</a></li>
+                    <li><a href="/about" data-i18n="footer_about_link">About Us & Workflow</a></li>
+                    <li><a href="/dashboard" data-i18n="footer_dash_link">Citizen Dashboard</a></li>
+                    <li><a href="/report" data-i18n="footer_report_link">Report an Issue</a></li>
+                    {% if role == 'admin' %}
+                        <li><a href="/admin" data-i18n="footer_admin_link">Municipal Admin Panel</a></li>
+                    {% endif %}
+                </ul>
+            </div>
+
+            <div class="footer-col">
+                <h4 data-i18n="footer_depts">Departments</h4>
+                <ul>
+                    <li><a href="#departments" data-i18n="footer_pwd">Public Works Dept (PWD)</a></li>
+                    <li><a href="#departments" data-i18n="footer_traffic">City Traffic Police</a></li>
+                    <li><a href="#departments" data-i18n="footer_sanitation">Municipal Sanitation</a></li>
+                    <li><a href="#departments" data-i18n="footer_grievance">General Grievance Cell</a></li>
+                </ul>
+            </div>
+
+            <div class="footer-col">
+                <h4 data-i18n="footer_assistance">Civic Assistance</h4>
+                <p style="margin-bottom: 0.8rem;" data-i18n="footer_helpline_desc">Emergency Civic Helplines are available 24/7 for critical life-threatening infrastructure hazards.</p>
+                <p style="font-weight: 700; color: white;" data-i18n="footer_helpline_num">📞 Municipal Helpline: 1800-CIVIC-AID</p>
+                <p style="font-size: 0.85rem; margin-top: 0.5rem; color: #64748b;" data-i18n="footer_version">Official Government Integration v2.4</p>
+            </div>
+        </div>
+
+        <div class="footer-bottom">
+            <span data-i18n="footer_copy">&copy; 2026 AI-Civic Platform. Dedicated to Smart, Clean & Transparent Governance.</span>
+            <div style="display: flex; gap: 1.5rem;">
+                <a href="/about" style="color: #94a3b8; text-decoration: none;" data-i18n="footer_quick_how">How It Works</a>
+                <a href="/dashboard" style="color: #94a3b8; text-decoration: none;" data-i18n="footer_quick_dash">Public Dashboard</a>
+                <a href="/report" style="color: #94a3b8; text-decoration: none;" data-i18n="footer_quick_submit">Submit Report</a>
+            </div>
+        </div>
+    </footer>
+    <script src="/static/lang.js"></script>
+</body>
+</html>

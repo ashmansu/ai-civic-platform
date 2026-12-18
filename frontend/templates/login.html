@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Login - AI-Civic Platform</title>
+    <link rel="stylesheet" href="/static/styles.css">
+    <script>
+        (function () {
+            var savedLang = localStorage.getItem('site_lang') || localStorage.getItem('civic_platform_lang') || 'en';
+            document.documentElement.setAttribute('data-lang', savedLang);
+            document.documentElement.lang = savedLang;
+        })();
+    </script>
+    <style>
+        .password-wrapper {
+            position: relative;
+            width: 100%;
+            display: flex;
+            align-items: center;
+        }
+        .password-wrapper input {
+            width: 100%;
+            padding-right: 45px;
+        }
+        .toggle-eye {
+            position: absolute;
+            right: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            z-index: 10;
+            cursor: pointer;
+            background: transparent;
+            border: none;
+            font-size: 1.15rem;
+            padding: 4px;
+            line-height: 1;
+        }
+        .btn-google { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; padding: 0.75rem; background: white; border: 1.5px solid var(--border-color); border-radius: 8px; font-weight: 600; color: var(--text-dark); cursor: pointer; margin-top: 1rem; transition: 0.2s; }
+        .btn-google:hover { background: #f1f5f9; }
+        .divider { text-align: center; margin: 1.2rem 0; color: var(--text-muted); font-size: 0.85rem; }
+        .validation-msg { font-size: 0.8rem; margin-top: 0.3rem; display: block; }
+
+        /* Google Account Chooser Modal */
+        .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.55); z-index: 1000; align-items: center; justify-content: center; }
+        .google-modal { background: white; width: 100%; max-width: 420px; border-radius: 16px; padding: 1.8rem; box-shadow: 0 20px 40px rgba(0,0,0,0.2); }
+        .account-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 0.75rem; border-bottom: 1px solid var(--border-color); }
+        .account-info { display: flex; align-items: center; gap: 10px; }
+        .avatar-circle { width: 36px; height: 36px; border-radius: 50%; background: var(--gradient-primary); color: white; display: flex; align-items: center; justify-content: center; font-weight: bold; flex-shrink: 0; }
+        .btn-login-acc { background: #2563eb; color: white; border: none; padding: 0.4rem 0.75rem; border-radius: 6px; font-size: 0.8rem; font-weight: 600; cursor: pointer; white-space: nowrap; }
+        .btn-login-acc:hover { background: #1d4ed8; }
+    </style>
+</head>
+<body>
+    <header>
+        <nav>
+            <div class="nav-left">
+                {% if user_name and role != 'guest' %}
+                    <a href="/profile" style="text-decoration: none; color: inherit;">
+                        <div class="user-profile-pill clickable" title="View Profile">
+                            {% if profile_pic %}
+                                <img src="{{ profile_pic }}" alt="{{ user_name }}" class="user-avatar-sm" style="object-fit: cover;">
+                            {% else %}
+                                <div class="user-avatar-sm">{{ user_name[0]|upper }}</div>
+                            {% endif %}
+                            <span>{{ user_name }}</span>
+                            <span style="font-size: 0.72rem; background: #e2e8f0; padding: 2px 6px; border-radius: 10px; color: #475569;">
+                                {{ role|capitalize if role else 'Citizen' }}
+                            </span>
+                        </div>
+                    </a>
+                {% elif user_name %}
+                    <div class="user-profile-pill" title="Guest Citizen">
+                        <div class="user-avatar-sm">G</div>
+                        <span>{{ user_name }}</span>
+                    </div>
+                {% endif %}
+                <a href="/" style="text-decoration: none;">
+                    <h2 class="brand-title" data-i18n="nav_brand">AI-Civic Platform</h2>
+                </a>
+            </div>
+            <ul>
+                <li><a href="/" data-i18n="nav_home">Home</a></li>
+                <li><a href="/about" data-i18n="nav_about">About Us</a></li>
+                <li><a href="/track" data-i18n="nav_track">Track Ticket</a></li>
+                <li><a href="/dashboard" data-i18n="nav_dashboard">Dashboard</a></li>
+                {% if role == 'admin' %}
+                    <li><a href="/admin" data-i18n="nav_control_panel">Control Panel</a></li>
+                {% endif %}
+                {% if user_name and role != 'guest' %}
+                    <li><a href="/profile" data-i18n="nav_profile">Profile</a></li>
+                {% endif %}
+                <li><a href="/report" class="nav-btn" data-i18n="nav_report">Report Issue</a></li>
+                {% if user_name or role %}
+                    <li><a href="/logout" data-i18n="nav_logout">Logout</a></li>
+                {% else %}
+                    <li><a href="/register" data-i18n="nav_register">Register</a></li>
+                {% endif %}
+                <li>
+                    <button type="button" class="lang-toggle-btn" onclick="toggleCivicLanguage()" title="Switch Language / भाषा बदलें">
+                        <span>🌐</span> <span class="lang-pill lang-en active">EN</span> <span class="lang-sep">|</span> <span class="lang-pill lang-hi">हिंदी</span>
+                    </button>
+                </li>
+            </ul>
+        </nav>
+    </header>
+
+    <main class="auth-wrapper">
+        <div class="form-card">
+            <h2 style="margin-bottom: 1.2rem; text-align: center;" data-i18n="auth_signin_title">Sign In</h2>
+
+            {% if request.query_params.get('error') %}
+                <p style="color: #9f1239; background: #fee2e2; padding: 0.6rem; border-radius: 6px; margin-bottom: 1rem; text-align: center; font-size: 0.9rem;">
+                    {{ request.query_params.get('error') }}
+                </p>
+            {% endif %}
+
+            {% if request.query_params.get('msg') %}
+                <p style="color: #15803d; background: #dcfce7; padding: 0.6rem; border-radius: 6px; margin-bottom: 1rem; text-align: center; font-size: 0.9rem;">
+                    {{ request.query_params.get('msg') }}
+                </p>
+            {% endif %}
+
+            <!-- Role Selector Form ke Bahar -->
+            <div class="form-group">
+                <label data-i18n="auth_login_as">Login As</label>
+                <select id="roleSelector" onchange="document.getElementById('hiddenRole').value = this.value">
+                    <option value="citizen" data-i18n="role_citizen_user">Citizen User</option>
+                    <option value="rural_citizen" data-i18n="role_rural_citizen">Rural Citizen / Panchayat User</option>
+                    <option value="admin" data-i18n="role_municipal_admin">Municipal Admin</option>
+                </select>
+            </div>
+
+            <!-- Clean Form for Browser Password Save -->
+            <form action="/login" method="POST" autocomplete="on" onsubmit="return prepareAndValidateLogin()">
+                <input type="hidden" name="role" id="hiddenRole" value="citizen">
+
+                <div class="form-group">
+                    <label for="loginEmail" data-i18n="auth_email">Email Address</label>
+                    <input type="email" name="email" id="loginEmail" autocomplete="username" required placeholder="Enter your email" data-i18n-placeholder="ph_email" oninput="checkEmailLive('loginEmail', 'emailStatus')">
+                    <span id="emailStatus" class="validation-msg"></span>
+                </div>
+
+                <div class="form-group">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.35rem;">
+                        <label for="loginPassword" data-i18n="auth_password" style="margin-bottom: 0;">Password</label>
+                        <a href="/forgot-password" style="font-size: 0.82rem; color: var(--color-purple); text-decoration: none; font-weight: 600;" data-i18n="auth_forgot_password">Forgot Password?</a>
+                    </div>
+                    <div class="password-wrapper">
+                        <input type="password" name="password" id="loginPassword" autocomplete="current-password" required placeholder="Enter your password" data-i18n-placeholder="ph_password">
+                        <button type="button" class="toggle-eye" onclick="togglePassword('loginPassword', this)">👁️</button>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn-primary" style="width: 100%;" data-i18n="auth_signin_btn">Sign In</button>
+            </form>
+
+            <div class="divider" data-i18n="auth_or_divider">— OR —</div>
+
+            <button type="button" class="btn-google" onclick="openGoogleModal()">
+                <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" width="18" height="18" alt="Google">
+                <span data-i18n="auth_google_signin">Sign in with Google</span>
+            </button>
+
+            <!-- Guest Mode Read-Only Public Access -->
+            <a href="/guest" class="btn-guest">
+                <span>👤</span> <span data-i18n="auth_guest_btn">Continue as Guest (View Public Issues &amp; Alerts)</span>
+            </a>
+
+            <p style="text-align: center; margin-top: 1.2rem; font-size: 0.9rem; color: var(--text-muted);">
+                <span data-i18n="auth_no_account">Don't have an account?</span> <a href="/register" style="color: var(--color-purple); font-weight: 600;" data-i18n="auth_create_one">Create one</a>
+            </p>
+        </div>
+    </main>
+
+    <!-- GOOGLE ACCOUNT CHOOSER MODAL -->
+    <div class="modal-overlay" id="googleModal" onclick="if(event.target === this) closeGoogleModal()">
+        <div class="google-modal">
+            <div style="text-align: center; margin-bottom: 1rem;">
+                <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" width="28" height="28" alt="Google">
+                <h3 style="margin-top: 0.4rem;" data-i18n="gmodal_choose_title">Choose a Google Account</h3>
+                <p style="font-size: 0.85rem; color: var(--text-muted);"><span data-i18n="gmodal_to_continue">to continue to</span> <strong>AI-Civic Platform</strong></p>
+            </div>
+
+            <div id="savedAccountsList"></div>
+
+            <div style="margin-top: 0.8rem; text-align: center;">
+                <button type="button" onclick="toggleNewGoogleForm()" style="background: none; border: 1px dashed #94a3b8; padding: 0.5rem 1rem; border-radius: 8px; cursor: pointer; font-weight: 600; color: #334155; width: 100%;" data-i18n="gmodal_use_another">
+                    + Use another Google account
+                </button>
+            </div>
+
+            <div id="newGoogleForm" style="display: none; margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--border-color);">
+                <div class="form-group">
+                    <label data-i18n="auth_fullname">Full Name</label>
+                    <input type="text" id="customGName" placeholder="e.g. Ash-hada Mansuri">
+                </div>
+                <div class="form-group">
+                    <label data-i18n="auth_email">Gmail Address</label>
+                    <input type="email" id="customGEmail" placeholder="yourname@gmail.com">
+                </div>
+                <button type="button" class="btn-primary" style="width: 100%;" onclick="submitCustomGoogle()" data-i18n="gmodal_login_btn">Login with this account</button>
+            </div>
+
+            <button type="button" onclick="closeGoogleModal()" style="margin-top: 1rem; width: 100%; background: none; border: none; color: var(--text-muted); cursor: pointer; font-size: 0.85rem;" data-i18n="gmodal_cancel">Cancel</button>
+        </div>
+    </div>
+
+    <footer class="modern-footer">
+        <div class="footer-grid">
+            <div class="footer-col">
+                <h4 style="font-size: 1.25rem; font-weight: 800; background: var(--gradient-primary); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;" data-i18n="nav_brand">AI-Civic Platform</h4>
+                <p style="margin-bottom: 1rem;" data-i18n="footer_brand_desc">
+                    Autonomous Civic Grievance & Dispatch Platform powered by Computer Vision AI, zero-shot visual verification, and area-based crowd escalation.
+                </p>
+                <div style="display: flex; align-items: center; gap: 0.5rem; font-size: 0.85rem; color: #10b981; font-weight: 600;">
+                    <span style="width: 8px; height: 8px; border-radius: 50%; background: #10b981; display: inline-block;"></span>
+                    <span data-i18n="footer_status">Municipal Dispatch Gateways Operational</span>
+                </div>
+            </div>
+
+            <div class="footer-col">
+                <h4 data-i18n="footer_nav">Navigation</h4>
+                <ul>
+                    <li><a href="/" data-i18n="nav_home">Home</a></li>
+                    <li><a href="/about" data-i18n="footer_about_link">About Us & Workflow</a></li>
+                    <li><a href="/dashboard" data-i18n="footer_dash_link">Citizen Dashboard</a></li>
+                    <li><a href="/report" data-i18n="footer_report_link">Report an Issue</a></li>
+                    {% if role == 'admin' %}
+                        <li><a href="/admin" data-i18n="footer_admin_link">Municipal Admin Panel</a></li>
+                    {% endif %}
+                </ul>
+            </div>
+
+            <div class="footer-col">
+                <h4 data-i18n="footer_depts">Departments</h4>
+                <ul>
+                    <li><a href="/about#departments" data-i18n="footer_pwd">Public Works Dept (PWD)</a></li>
+                    <li><a href="/about#departments" data-i18n="footer_traffic">City Traffic Police</a></li>
+                    <li><a href="/about#departments" data-i18n="footer_sanitation">Municipal Sanitation</a></li>
+                    <li><a href="/about#departments" data-i18n="footer_grievance">General Grievance Cell</a></li>
+                </ul>
+            </div>
+
+            <div class="footer-col">
+                <h4 data-i18n="footer_assistance">Civic Assistance</h4>
+                <p style="margin-bottom: 0.8rem;" data-i18n="footer_helpline_desc">Emergency Civic Helplines are available 24/7 for critical life-threatening infrastructure hazards.</p>
+                <p style="font-weight: 700; color: white;" data-i18n="footer_helpline_num">📞 Municipal Helpline: 1800-CIVIC-AID</p>
+                <p style="font-size: 0.85rem; margin-top: 0.5rem; color: #64748b;" data-i18n="footer_version">Official Government Integration v2.4</p>
+            </div>
+        </div>
+
+        <div class="footer-bottom">
+            <span data-i18n="footer_copy">&copy; 2026 AI-Civic Platform. Dedicated to Smart, Clean & Transparent Governance.</span>
+            <div style="display: flex; gap: 1.5rem;">
+                <a href="/about" style="color: #94a3b8; text-decoration: none;" data-i18n="footer_quick_how">How It Works</a>
+                <a href="/dashboard" style="color: #94a3b8; text-decoration: none;" data-i18n="footer_quick_dash">Public Dashboard</a>
+                <a href="/report" style="color: #94a3b8; text-decoration: none;" data-i18n="footer_quick_submit">Submit Report</a>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        function togglePassword(inputId, btn) {
+            const input = document.getElementById(inputId);
+            if (input.type === "password") {
+                input.type = "text";
+                btn.textContent = "🙈";
+            } else {
+                input.type = "password";
+                btn.textContent = "👁️";
+            }
+        }
+
+        function checkEmailLive(inputId, statusId) {
+            const email = document.getElementById(inputId).value.trim();
+            const status = document.getElementById(statusId);
+            const regex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+            if (!email) { status.textContent = ""; return false; }
+            if (regex.test(email)) {
+                status.textContent = "✓ Valid email format";
+                status.style.color = "#15803d";
+                return true;
+            } else {
+                status.textContent = "✗ Invalid email format";
+                status.style.color = "#9f1239";
+                return false;
+            }
+        }
+
+        function prepareAndValidateLogin() {
+            document.getElementById("loginPassword").type = "password";
+            document.getElementById("hiddenRole").value = document.getElementById("roleSelector").value;
+            return checkEmailLive('loginEmail', 'emailStatus');
+        }
+
+        // --- Google Account Chooser ---
+        const defaultAccounts = [
+            { name: "Citizen Demo Account", email: "citizen.user@gmail.com" },
+            { name: "Ash-hada Mansuri", email: "ashhada.dev@gmail.com" }
+        ];
+
+        function getStoredGoogleAccounts() {
+            const saved = localStorage.getItem("civic_google_accounts");
+            return saved ? JSON.parse(saved) : defaultAccounts;
+        }
+
+        function openGoogleModal() {
+            const listDiv = document.getElementById("savedAccountsList");
+            const accounts = getStoredGoogleAccounts();
+            listDiv.innerHTML = "";
+
+            accounts.forEach(acc => {
+                const initial = acc.name.charAt(0).toUpperCase();
+                const row = document.createElement("div");
+                row.className = "account-row";
+                row.innerHTML = `
+                    <div class="account-info">
+                        <div class="avatar-circle">${initial}</div>
+                        <div>
+                            <div style="font-weight: 600; font-size: 0.92rem;">${acc.name}</div>
+                            <div style="font-size: 0.8rem; color: var(--text-muted);">${acc.email}</div>
+                        </div>
+                    </div>
+                    <form action="/auth/google" method="POST" style="margin: 0;">
+                        <input type="hidden" name="fullname" value="${acc.name}">
+                        <input type="hidden" name="email" value="${acc.email}">
+                        <button type="submit" class="btn-login-acc" data-i18n="gmodal_login_btn">Login with this account</button>
+                    </form>
+                `;
+                listDiv.appendChild(row);
+            });
+
+            document.getElementById("newGoogleForm").style.display = "none";
+            document.getElementById("googleModal").style.display = "flex";
+        }
+
+        function closeGoogleModal() {
+            document.getElementById("googleModal").style.display = "none";
+        }
+
+        function toggleNewGoogleForm() {
+            const form = document.getElementById("newGoogleForm");
+            form.style.display = (form.style.display === "none") ? "block" : "none";
+        }
+
+        function submitCustomGoogle() {
+            const name = document.getElementById("customGName").value.trim();
+            const email = document.getElementById("customGEmail").value.trim().toLowerCase();
+            if (!name || !email.includes("@")) {
+                alert("Please enter a valid Name and Gmail address.");
+                return;
+            }
+            const accounts = getStoredGoogleAccounts();
+            if (!accounts.some(a => a.email === email)) {
+                accounts.push({ name, email });
+                localStorage.setItem("civic_google_accounts", JSON.stringify(accounts));
+            }
+            const form = document.createElement("form");
+            form.method = "POST";
+            form.action = "/auth/google";
+            form.innerHTML = `<input type="hidden" name="fullname" value="${name}"><input type="hidden" name="email" value="${email}">`;
+            document.body.appendChild(form);
+            form.submit();
+        }
+    </script>
+    <script src="/static/lang.js"></script>
+</body>
+</html>

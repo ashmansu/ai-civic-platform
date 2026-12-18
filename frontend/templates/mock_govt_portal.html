@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Official Dispatch Portal - Municipal Civic Redressal</title>
+    <link rel="stylesheet" href="/static/styles.css">
+    <script>
+        (function () {
+            var savedLang = localStorage.getItem('site_lang') || localStorage.getItem('civic_platform_lang') || 'en';
+            document.documentElement.setAttribute('data-lang', savedLang);
+            document.documentElement.lang = savedLang;
+        })();
+    </script>
+    <style>
+        .portal-wrapper {
+            max-width: 820px;
+            margin: 0 auto;
+        }
+        .portal-container {
+            background: white;
+            border-radius: 16px;
+            border: 1px solid var(--border-color);
+            overflow: hidden;
+            box-shadow: 0 10px 30px rgba(15, 23, 42, 0.08);
+        }
+        .portal-topbar {
+            background: #0f172a;
+            color: #94a3b8;
+            padding: 0.6rem 1.5rem;
+            font-size: 0.8rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 3px solid #2563eb;
+        }
+        .portal-header {
+            padding: 2rem 2rem 1.5rem;
+            text-align: center;
+            background: linear-gradient(180deg, #f8fafc 0%, #ffffff 100%);
+            border-bottom: 1px solid var(--border-color);
+        }
+        .portal-emblem {
+            width: 64px;
+            height: 64px;
+            margin: 0 auto 0.8rem;
+            background: #eff6ff;
+            border: 2px solid #bfdbfe;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2rem;
+        }
+        .portal-title {
+            font-size: 1.6rem;
+            font-weight: 800;
+            color: #0f172a;
+            margin-bottom: 0.3rem;
+            letter-spacing: -0.02em;
+        }
+        .portal-subtitle {
+            font-size: 0.92rem;
+            color: var(--text-muted);
+            font-weight: 500;
+        }
+        .portal-content {
+            padding: 2rem;
+        }
+        .action-banner {
+            border-radius: 12px;
+            padding: 1.25rem 1.5rem;
+            margin-bottom: 2rem;
+            display: flex;
+            align-items: flex-start;
+            gap: 1.2rem;
+        }
+        .action-banner.banner-new {
+            background: #f0fdf4;
+            border: 1.5px solid #86efac;
+            color: #166534;
+        }
+        .action-banner.banner-update {
+            background: #eff6ff;
+            border: 1.5px solid #93c5fd;
+            color: #1e40af;
+        }
+        .action-icon {
+            font-size: 2.2rem;
+            line-height: 1;
+        }
+        .banner-text h3 {
+            font-size: 1.15rem;
+            font-weight: 700;
+            margin-bottom: 0.3rem;
+        }
+        .banner-text p {
+            font-size: 0.92rem;
+            line-height: 1.5;
+            opacity: 0.92;
+        }
+        .details-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 1.2rem;
+            margin-bottom: 2rem;
+        }
+        .detail-card {
+            background: #f8fafc;
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            padding: 1rem 1.25rem;
+        }
+        .detail-card.full-width {
+            grid-column: span 2;
+        }
+        .detail-label {
+            font-size: 0.78rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--text-muted);
+            font-weight: 700;
+            margin-bottom: 0.35rem;
+        }
+        .detail-value {
+            font-size: 1.05rem;
+            font-weight: 700;
+            color: #0f172a;
+        }
+        .info-callout {
+            background: #f8fafc;
+            border-left: 4px solid #2563eb;
+            padding: 1rem 1.25rem;
+            border-radius: 0 8px 8px 0;
+            margin-bottom: 2rem;
+            font-size: 0.88rem;
+            color: #334155;
+            line-height: 1.5;
+        }
+        .portal-actions {
+            display: flex;
+            gap: 1rem;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+        @media (max-width: 640px) {
+            .details-grid {
+                grid-template-columns: 1fr;
+            }
+            .detail-card.full-width {
+                grid-column: span 1;
+            }
+            .portal-actions {
+                flex-direction: column;
+                width: 100%;
+            }
+            .portal-actions a {
+                width: 100%;
+                text-align: center;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <nav>
+            <div class="nav-left">
+                {% if user_name %}
+                    <div class="user-profile-pill" title="Logged in as {{ user_name }}">
+                        <div class="user-avatar-sm">{{ user_name[0]|upper }}</div>
+                        <span>{{ user_name }}</span>
+                        <span style="font-size: 0.72rem; background: #e2e8f0; padding: 2px 6px; border-radius: 10px; color: #475569;">
+                            {{ role|capitalize if role else 'Citizen' }}
+                        </span>
+                    </div>
+                {% endif %}
+                <a href="/" style="text-decoration: none;">
+                    <h2 class="brand-title" data-i18n="nav_brand">AI-Civic Platform</h2>
+                </a>
+            </div>
+            <ul>
+                <li><a href="/" data-i18n="nav_home">Home</a></li>
+                <li><a href="/about" data-i18n="nav_about">About Us</a></li>
+                <li><a href="/track" data-i18n="nav_track">Track Ticket</a></li>
+                <li><a href="/dashboard" data-i18n="nav_dashboard">Dashboard</a></li>
+                {% if role == 'admin' %}
+                    <li><a href="/admin" data-i18n="nav_control_panel">Control Panel</a></li>
+                {% endif %}
+                <li><a href="/report" class="nav-btn" data-i18n="nav_report">Report Issue</a></li>
+                {% if user_name or role %}
+                    <li><a href="/logout" data-i18n="nav_logout">Logout</a></li>
+                {% else %}
+                    <li><a href="/login" data-i18n="nav_login">Login</a></li>
+                {% endif %}
+                <li>
+                    <button type="button" class="lang-toggle-btn" onclick="toggleCivicLanguage()" title="Switch Language / भाषा बदलें">
+                        <span>🌐</span> <span class="lang-pill lang-en active">EN</span> <span class="lang-sep">|</span> <span class="lang-pill lang-hi">हिंदी</span>
+                    </button>
+                </li>
+            </ul>
+        </nav>
+    </header>
+
+    <main>
+        <div class="portal-wrapper">
+            <div class="portal-container">
+                <div class="portal-topbar">
+                    <span>🏛️ OFFICIAL GOVERNMENT CIVIC GRIEVANCE &amp; DISPATCH GATEWAY</span>
+                    <span style="font-family: monospace; font-weight: 600;">GOV-DISPATCH-API v2.4</span>
+                </div>
+
+                <div class="portal-header">
+                    <div class="portal-emblem">🏛️</div>
+                    <h1 class="portal-title">Municipal Grievance Redressal Portal</h1>
+                    <p class="portal-subtitle">Zero-Shot AI Vision Verified • Automated Inter-Departmental Routing • Area-Based Deduplication</p>
+                </div>
+
+                <div class="portal-content">
+                    {% if data.action == 'COUNT_UPDATED_EXISTING_TICKET' %}
+                    <div class="action-banner banner-update">
+                        <div class="action-icon">⚡</div>
+                        <div class="banner-text">
+                            <h3>Area Issue Deduplication: Citizen Report Aggregated</h3>
+                            <p>An active civic issue already exists for <strong>{{ data.area }}</strong> under <strong>{{ data.category }}</strong>. Rather than creating duplicate work orders, your report has been registered as a verified citizen confirmation. Ticket priority has been dynamically adjusted.</p>
+                        </div>
+                    </div>
+                    {% else %}
+                    <div class="action-banner banner-new">
+                        <div class="action-icon">✅</div>
+                        <div class="banner-text">
+                            <h3>New Civic Grievance Registered &amp; Dispatched</h3>
+                            <p>Your issue passed zero-shot CLIP AI visual verification and has been assigned an official government ticket ID. It has been routed directly to the designated department work queue.</p>
+                        </div>
+                    </div>
+                    {% endif %}
+
+                    <div class="details-grid">
+                        <div class="detail-card">
+                            <div class="detail-label" data-i18n="th_ticket_id">Government Ticket ID</div>
+                            <div class="detail-value" style="font-family: monospace; color: #1e40af; font-size: 1.2rem;">
+                                #{{ data.govt_ticket_id or 'GOV-PENDING' }}
+                            </div>
+                        </div>
+
+                        <div class="detail-card">
+                            <div class="detail-label">Action Performed</div>
+                            <div class="detail-value">
+                                {% if data.action == 'COUNT_UPDATED_EXISTING_TICKET' %}
+                                    <span class="badge badge-citizens">Existing Ticket Aggregated</span>
+                                {% else %}
+                                    <span class="badge badge-SubmittedtoGovt">New Ticket Dispatched</span>
+                                {% endif %}
+                            </div>
+                        </div>
+
+                        <div class="detail-card full-width">
+                            <div class="detail-label" data-i18n="issue_field_dept">Assigned Department</div>
+                            <div class="detail-value" style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.5rem;">
+                                <span>🏢 {{ data.department or 'Municipal General Grievance Cell' }}</span>
+                                {% if data.dept_code %}
+                                    <span class="badge badge-dept" style="font-family: monospace; font-size: 0.85rem;">{{ data.dept_code }}</span>
+                                {% endif %}
+                            </div>
+                        </div>
+
+                        <div class="detail-card">
+                            <div class="detail-label" data-i18n="issue_field_category">Category</div>
+                            <div class="detail-value">{{ data.category or 'Civic Grievance' }}</div>
+                        </div>
+
+                        <div class="detail-card">
+                            <div class="detail-label" data-i18n="issue_field_location">Location / Area</div>
+                            <div class="detail-value">📍 {{ data.area or 'Ward Location' }}</div>
+                        </div>
+
+                        <div class="detail-card">
+                            <div class="detail-label" data-i18n="issue_field_support">Citizen Reports (Community Impact)</div>
+                            <div class="detail-value">
+                                <span class="badge badge-citizens" style="font-size: 0.95rem; padding: 0.35rem 0.75rem;">
+                                    👥 {{ data.total_citizens_reported or 1 }} Citizen{% if (data.total_citizens_reported|default(1)|int) > 1 %}s{% endif %} Reported
+                                </span>
+                            </div>
+                        </div>
+
+                        <div class="detail-card">
+                            <div class="detail-label" data-i18n="issue_field_priority">Dynamic Priority Level</div>
+                            <div class="detail-value">
+                                <span class="badge badge-priority-{{ 'critical' if 'CRITICAL' in (data.priority or '') else ('high' if 'HIGH' in (data.priority or '') else 'normal') }}" style="font-size: 0.95rem; padding: 0.35rem 0.75rem;">
+                                    ⚡ {{ data.priority or 'NORMAL' }}
+                                </span>
+                            </div>
+                        </div>
+
+                        <div class="detail-card full-width">
+                            <div class="detail-label" data-i18n="issue_field_ai_score">CLIP AI Verification Status</div>
+                            <div class="detail-value" style="display: flex; align-items: center; gap: 0.5rem;">
+                                <span class="badge badge-ai" style="font-size: 0.9rem; padding: 0.35rem 0.75rem;">
+                                    🤖 {{ data.ai_status or 'AI Authenticated' }}
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="info-callout">
+                        {% if data.action == 'COUNT_UPDATED_EXISTING_TICKET' %}
+                            <strong>💡 Automated Community Escalation:</strong> Multiple independent citizen submissions from the same geographic area reinforce report validity and escalate the operational priority (Normal → High at 5 reports → Critical at 15 reports).
+                        {% else %}
+                            <strong>💡 Automated Department Routing:</strong> Based on the visual classification and category, this grievance was automatically assigned to <em>{{ data.department }}</em> with an initial priority of <strong>{{ data.priority }}</strong>.
+                        {% endif %}
+                    </div>
+
+                    <div class="portal-actions">
+                        <a href="/track?ticket_id={{ data.govt_ticket_id }}" class="btn-primary" style="padding: 0.85rem 1.8rem; font-size: 0.95rem;" data-i18n="issue_track_live">
+                            📍 Track Live Progress →
+                        </a>
+                        <a href="/dashboard" class="btn-secondary" data-i18n="issue_back_dash">
+                            ← Return to Dashboard
+                        </a>
+                        <a href="/report" class="btn-secondary" data-i18n="nav_report">
+                            + Report Another Issue
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <footer class="modern-footer">
+        <div class="footer-grid">
+            <div class="footer-col">
+                <h4 style="font-size: 1.25rem; font-weight: 800; background: var(--gradient-primary); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;" data-i18n="nav_brand">AI-Civic Platform</h4>
+                <p style="margin-bottom: 1rem;" data-i18n="footer_brand_desc">
+                    Autonomous Civic Grievance & Dispatch Platform powered by Computer Vision AI, zero-shot visual verification, and area-based crowd escalation.
+                </p>
+                <div style="display: flex; align-items: center; gap: 0.5rem; font-size: 0.85rem; color: #10b981; font-weight: 600;">
+                    <span style="width: 8px; height: 8px; border-radius: 50%; background: #10b981; display: inline-block;"></span>
+                    <span data-i18n="footer_status">Municipal Dispatch Gateways Operational</span>
+                </div>
+            </div>
+
+            <div class="footer-col">
+                <h4 data-i18n="footer_nav">Navigation</h4>
+                <ul>
+                    <li><a href="/" data-i18n="nav_home">Home</a></li>
+                    <li><a href="/about" data-i18n="footer_about_link">About Us</a></li>
+                    <li><a href="/track" data-i18n="nav_track">Track Ticket</a></li>
+                    <li><a href="/dashboard" data-i18n="footer_dash_link">Citizen Dashboard</a></li>
+                    <li><a href="/report" data-i18n="footer_report_link">Report an Issue</a></li>
+                    {% if role == 'admin' %}
+                        <li><a href="/admin" data-i18n="nav_control_panel">Control Panel</a></li>
+                    {% endif %}
+                </ul>
+            </div>
+
+            <div class="footer-col">
+                <h4 data-i18n="footer_depts">Departments</h4>
+                <ul>
+                    <li><a href="/about#departments" data-i18n="footer_pwd">Public Works Dept (PWD)</a></li>
+                    <li><a href="/about#departments" data-i18n="footer_traffic">City Traffic Police</a></li>
+                    <li><a href="/about#departments" data-i18n="footer_sanitation">Municipal Sanitation</a></li>
+                    <li><a href="/about#departments" data-i18n="footer_grievance">General Grievance Cell</a></li>
+                </ul>
+            </div>
+
+            <div class="footer-col">
+                <h4>Civic Assistance</h4>
+                <p style="margin-bottom: 0.8rem;">Emergency Civic Helplines are available 24/7 for critical life-threatening infrastructure hazards.</p>
+                <p style="font-weight: 700; color: white;">📞 Municipal Helpline: 1800-CIVIC-AID</p>
+                <p style="font-size: 0.85rem; margin-top: 0.5rem; color: #64748b;">Official Government Integration v2.4</p>
+            </div>
+        </div>
+
+        <div class="footer-bottom">
+            <span>&copy; 2026 AI-Civic Platform. Dedicated to Smart, Clean & Transparent Governance.</span>
+            <div style="display: flex; gap: 1.5rem;">
+                <a href="/about" style="color: #94a3b8; text-decoration: none;">How It Works</a>
+                <a href="/dashboard" style="color: #94a3b8; text-decoration: none;">Public Dashboard</a>
+                <a href="/report" style="color: #94a3b8; text-decoration: none;">Submit Report</a>
+            </div>
+        </div>
+    </footer>
+    <script src="/static/lang.js"></script>
+</body>
+</html>

@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Track Issue - AI-Civic Platform</title>
+    <link rel="stylesheet" href="/static/styles.css">
+    <script>
+        (function () {
+            var savedLang = localStorage.getItem('site_lang') || localStorage.getItem('civic_platform_lang') || 'en';
+            document.documentElement.setAttribute('data-lang', savedLang);
+            document.documentElement.lang = savedLang;
+        })();
+    </script>
+</head>
+<body>
+    <header>
+        <nav>
+            <div class="nav-left">
+                {% if user_name and role != 'guest' %}
+                    <a href="/profile" style="text-decoration: none; color: inherit;">
+                        <div class="user-profile-pill clickable" title="View Profile">
+                            {% if profile_pic %}
+                                <img src="{{ profile_pic }}" alt="{{ user_name }}" class="user-avatar-sm" style="object-fit: cover;">
+                            {% else %}
+                                <div class="user-avatar-sm">{{ user_name[0]|upper }}</div>
+                            {% endif %}
+                            <span>{{ user_name }}</span>
+                            <span style="font-size: 0.72rem; background: #e2e8f0; padding: 2px 6px; border-radius: 10px; color: #475569;">
+                                {{ role|capitalize if role else 'Citizen' }}
+                            </span>
+                        </div>
+                    </a>
+                {% elif user_name %}
+                    <div class="user-profile-pill" title="Guest Citizen">
+                        <div class="user-avatar-sm">G</div>
+                        <span>{{ user_name }}</span>
+                    </div>
+                {% endif %}
+                <a href="/" style="text-decoration: none;">
+                    <h2 class="brand-title" data-i18n="nav_brand">AI-Civic Platform</h2>
+                </a>
+            </div>
+            <ul>
+                <li><a href="/" data-i18n="nav_home">Home</a></li>
+                <li><a href="/about" data-i18n="nav_about">About Us</a></li>
+                <li><a href="/track" style="color: var(--color-purple);" data-i18n="nav_track">Track Ticket</a></li>
+                <li><a href="/dashboard" data-i18n="nav_dashboard">Dashboard</a></li>
+                {% if role == 'admin' %}
+                    <li><a href="/admin" data-i18n="nav_control_panel">Control Panel</a></li>
+                {% endif %}
+                {% if user_name and role != 'guest' %}
+                    <li><a href="/profile" data-i18n="nav_profile">Profile</a></li>
+                {% endif %}
+                <li><a href="/report" class="nav-btn" data-i18n="nav_report">Report Issue</a></li>
+                {% if user_name or role %}
+                    <li><a href="/logout" data-i18n="nav_logout">Logout</a></li>
+                {% else %}
+                    <li><a href="/login" data-i18n="nav_login">Login</a></li>
+                {% endif %}
+                <li>
+                    <button type="button" class="lang-toggle-btn" onclick="toggleCivicLanguage()" title="Switch Language / भाषा बदलें">
+                        <span>🌐</span> <span class="lang-pill lang-en active">EN</span> <span class="lang-sep">|</span> <span class="lang-pill lang-hi">हिंदी</span>
+                    </button>
+                </li>
+            </ul>
+        </nav>
+    </header>
+
+    <main style="max-width: 900px;">
+        <!-- Track Ticket Search Header -->
+        <section class="track-search-container">
+            <div style="text-align: center;">
+                <span class="badge badge-ai" style="margin-bottom: 0.5rem;" data-i18n="track_public_badge">🔍 Public Live Grievance Tracking</span>
+                <h1 style="font-size: 2rem; font-weight: 800; color: #0f172a; margin-bottom: 0.4rem;" data-i18n="track_main_title">
+                    Live Ticket Progress Tracker
+                </h1>
+                <p style="color: var(--text-muted); font-size: 0.95rem;" data-i18n="track_main_desc">
+                    Enter your official Government Ticket ID (e.g. <code>GOV-XXXXXX</code>) to view real-time department routing, citizen impact escalation, and repair milestones.
+                </p>
+            </div>
+
+            <form action="/track" method="GET" class="track-search-form">
+                <input 
+                    type="text" 
+                    name="ticket_id" 
+                    value="{{ ticket_id }}" 
+                    placeholder="Enter Ticket ID (e.g. GOV-A1B2C3)" 
+                    data-i18n-placeholder="ph_ticket_search"
+                    required 
+                    autocomplete="off"
+                    style="text-transform: uppercase;"
+                >
+                <button type="submit" class="btn-primary" style="padding: 0.85rem 1.6rem; font-size: 0.95rem;" data-i18n="track_submit_btn">
+                    Track Issue →
+                </button>
+            </form>
+        </section>
+
+        <!-- Error State -->
+        {% if error %}
+        <div class="alert-error-banner" role="alert" style="margin-bottom: 2.5rem;">
+            <div class="alert-icon">⚠️</div>
+            <div class="alert-body">
+                <h4 data-i18n="track_not_found_title">Ticket Not Found</h4>
+                <p>{{ error }}</p>
+                <p style="margin-top: 0.4rem; font-size: 0.85rem;">
+                    💡 Tip: Check your confirmation email/screen or browse recently submitted grievances on the <a href="/dashboard" style="color: #991b1b; font-weight: 700; text-decoration: underline;">Citizen Dashboard</a>.
+                </p>
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Issue Details & Live Visual Progress Timeline -->
+        {% if issue %}
+        <section class="track-result-card">
+            <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 1rem; padding-bottom: 1.2rem; border-bottom: 1px solid var(--border-color);">
+                <div>
+                    <span style="font-size: 0.82rem; text-transform: uppercase; font-weight: 700; color: #64748b; letter-spacing: 0.05em;" data-i18n="track_official_label">Official Government Ticket</span>
+                    <h2 style="font-size: 1.8rem; font-weight: 800; color: #1e40af; font-family: monospace;">#{{ issue.ticket_id }}</h2>
+                </div>
+                <div style="display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap;">
+                    <span class="badge badge-{{ issue.status.replace(' ', '') }}" style="font-size: 0.9rem; padding: 0.4rem 0.8rem;">
+                        {{ issue.status }}
+                    </span>
+                    <span class="badge badge-priority-{{ 'critical' if 'CRITICAL' in (issue.priority or '') else ('high' if 'HIGH' in (issue.priority or '') else 'normal') }}" style="font-size: 0.9rem; padding: 0.4rem 0.8rem;">
+                        ⚡ {{ issue.priority or 'NORMAL' }}
+                    </span>
+                </div>
+            </div>
+
+            <!-- 4-Step Visual Progress Timeline -->
+            <div class="timeline-stepper">
+                <!-- Step 1: AI Verified -->
+                <div class="timeline-step completed">
+                    <div class="timeline-node">✓</div>
+                    <div class="timeline-label" data-i18n="track_step1_title">AI Verified</div>
+                    <div class="timeline-desc" data-i18n="track_step1_desc">Zero-shot CLIP visual authentication completed.</div>
+                </div>
+
+                <!-- Step 2: Submitted to Govt -->
+                {% set is_step2_completed = (issue.status == 'In Progress' or issue.status == 'Resolved') %}
+                {% set is_step2_active = (issue.status == 'Submitted to Govt' or issue.status == 'Pending') %}
+                <div class="timeline-step {% if is_step2_completed %}completed{% elif is_step2_active %}active{% else %}pending{% endif %}">
+                    <div class="timeline-node">
+                        {% if is_step2_completed %}✓{% elif is_step2_active %}2{% else %}2{% endif %}
+                    </div>
+                    <div class="timeline-label" data-i18n="track_step2_title">Submitted to Govt</div>
+                    <div class="timeline-desc" data-i18n="track_step2_desc">Routed to {{ issue.department or 'Department' }} dispatch queue.</div>
+                </div>
+
+                <!-- Step 3: In Progress -->
+                {% set is_step3_completed = (issue.status == 'Resolved') %}
+                {% set is_step3_active = (issue.status == 'In Progress') %}
+                <div class="timeline-step {% if is_step3_completed %}completed{% elif is_step3_active %}active{% else %}pending{% endif %}">
+                    <div class="timeline-node">
+                        {% if is_step3_completed %}✓{% elif is_step3_active %}3{% else %}3{% endif %}
+                    </div>
+                    <div class="timeline-label" data-i18n="track_step3_title">In Progress</div>
+                    <div class="timeline-desc" data-i18n="track_step3_desc">Field repair crew assigned &amp; work underway.</div>
+                </div>
+
+                <!-- Step 4: Resolved -->
+                {% set is_step4_completed = (issue.status == 'Resolved') %}
+                <div class="timeline-step {% if is_step4_completed %}completed{% else %}pending{% endif %}">
+                    <div class="timeline-node">
+                        {% if is_step4_completed %}✓{% else %}4{% endif %}
+                    </div>
+                    <div class="timeline-label" data-i18n="track_step4_title">Resolved</div>
+                    <div class="timeline-desc" data-i18n="track_step4_desc">Repairs completed and validated on site.</div>
+                </div>
+            </div>
+
+            <!-- Issue Metadata Grid -->
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1.2rem; margin-bottom: 2rem;">
+                <div style="background: #f8fafc; padding: 1rem 1.2rem; border-radius: 10px; border: 1px solid var(--border-color);">
+                    <div style="font-size: 0.78rem; text-transform: uppercase; font-weight: 700; color: #64748b; margin-bottom: 0.3rem;" data-i18n="issue_field_dept">Assigned Department</div>
+                    <div style="font-weight: 700; color: #0f172a; font-size: 1rem;">
+                        🏢 {{ issue.department or 'Municipal General Grievance Cell' }}
+                    </div>
+                </div>
+
+                <div style="background: #f8fafc; padding: 1rem 1.2rem; border-radius: 10px; border: 1px solid var(--border-color);">
+                    <div style="font-size: 0.78rem; text-transform: uppercase; font-weight: 700; color: #64748b; margin-bottom: 0.3rem;" data-i18n="issue_field_support">Citizen Support Count</div>
+                    <div>
+                        <span class="badge badge-citizens" style="font-size: 0.95rem;">
+                            👥 {{ issue.report_count or 1 }} Citizen{% if (issue.report_count or 1) > 1 %}s{% endif %} Confirmed
+                        </span>
+                    </div>
+                </div>
+
+                <div style="background: #f8fafc; padding: 1rem 1.2rem; border-radius: 10px; border: 1px solid var(--border-color);">
+                    <div style="font-size: 0.78rem; text-transform: uppercase; font-weight: 700; color: #64748b; margin-bottom: 0.3rem;" data-i18n="issue_field_category">Issue Category</div>
+                    <div style="font-weight: 700; color: #0f172a; font-size: 1rem;">
+                        {{ issue.category }}
+                    </div>
+                </div>
+
+                <div style="background: #f8fafc; padding: 1rem 1.2rem; border-radius: 10px; border: 1px solid var(--border-color);">
+                    <div style="font-size: 0.78rem; text-transform: uppercase; font-weight: 700; color: #64748b; margin-bottom: 0.3rem;" data-i18n="issue_field_location">Reported Location</div>
+                    <div style="font-weight: 700; color: #0f172a; font-size: 1rem;">
+                        📍 {{ issue.location }}
+                    </div>
+                    {% if issue.latitude and issue.longitude %}
+                    <div style="font-size: 0.78rem; color: #64748b; margin-top: 0.25rem;">
+                        🌐 GPS: {{ "%.5f"|format(issue.latitude) }}, {{ "%.5f"|format(issue.longitude) }}
+                    </div>
+                    {% endif %}
+                </div>
+
+                <div style="background: #f8fafc; padding: 1rem 1.2rem; border-radius: 10px; border: 1px solid var(--border-color);">
+                    <div style="font-size: 0.78rem; text-transform: uppercase; font-weight: 700; color: #64748b; margin-bottom: 0.3rem;" data-i18n="issue_field_ai_score">AI Forensic Score</div>
+                    <div>
+                        <span class="badge badge-ai" style="font-size: 0.9rem;">🤖 {{ issue.ai_confidence }}</span>
+                    </div>
+                </div>
+
+                <div style="background: #f8fafc; padding: 1rem 1.2rem; border-radius: 10px; border: 1px solid var(--border-color);">
+                    <div style="font-size: 0.78rem; text-transform: uppercase; font-weight: 700; color: #64748b; margin-bottom: 0.3rem;" data-i18n="issue_field_submitted">Submission Date</div>
+                    <div style="font-weight: 600; color: #334155; font-size: 0.9rem;">
+                        📅 {{ issue.created_at }}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Description -->
+            {% if issue.description %}
+            <div style="margin-bottom: 2rem; background: #faf5ff; border: 1px solid #e9d5ff; border-radius: 10px; padding: 1rem 1.2rem;">
+                <strong style="color: #581c87; font-size: 0.88rem; text-transform: uppercase; display: block; margin-bottom: 0.3rem;" data-i18n="issue_field_desc">Citizen Description</strong>
+                <p style="color: #3b0764; font-size: 0.95rem; margin: 0; line-height: 1.5;">{{ issue.description }}</p>
+            </div>
+            {% endif %}
+
+            <!-- Photo Evidence & Resolution Proof -->
+            {% if issue.resolved_image_path %}
+            <div style="margin-top: 1.5rem;">
+                <h3 style="font-size: 1.1rem; font-weight: 700; color: #0f172a; margin-bottom: 0.8rem;" data-i18n="issue_proof_title">
+                    Resolution Proof Comparison
+                </h3>
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1rem;">
+                    <div style="background: #f8fafc; border: 1.5px solid #e2e8f0; border-radius: 12px; overflow: hidden;">
+                        <div style="padding: 0.5rem 0.8rem; background: #fee2e2; border-bottom: 1px solid #fecaca; font-weight: 700; font-size: 0.85rem; color: #991b1b;" data-i18n="issue_before_label">
+                            ⚠️ BEFORE (Reported Incident)
+                        </div>
+                        <img 
+                            src="/{{ issue.image_path }}" 
+                            alt="Before Incident Photo" 
+                            style="width: 100%; height: 240px; object-fit: cover; display: block;"
+                        >
+                    </div>
+                    <div style="background: #f8fafc; border: 1.5px solid #bbf7d0; border-radius: 12px; overflow: hidden; box-shadow: 0 4px 15px rgba(22, 163, 74, 0.08);">
+                        <div style="padding: 0.5rem 0.8rem; background: #dcfce7; border-bottom: 1px solid #bbf7d0; font-weight: 700; font-size: 0.85rem; color: #166534;" data-i18n="issue_after_label">
+                            ✅ AFTER (Resolution Proof)
+                        </div>
+                        <img 
+                            src="/{{ issue.resolved_image_path }}" 
+                            alt="After Resolution Photo" 
+                            style="width: 100%; height: 240px; object-fit: cover; display: block;"
+                        >
+                    </div>
+                </div>
+            </div>
+            {% else %}
+            <div>
+                <h3 style="font-size: 1.1rem; font-weight: 700; color: #0f172a; margin-bottom: 0.6rem;">Photo Evidence</h3>
+                <img 
+                    src="/{{ issue.image_path }}" 
+                    alt="Photo Evidence of Reported Issue" 
+                    style="width: 100%; max-height: 380px; object-fit: cover; border-radius: 12px; border: 1px solid var(--border-color);"
+                >
+            </div>
+            {% endif %}
+
+            {% if issue.admin_remarks %}
+            <div style="background: #f0fdf4; border: 1.5px solid #86efac; border-radius: 10px; padding: 1rem 1.2rem; margin-top: 1.2rem;">
+                <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.3rem;">
+                    <span style="font-size: 1.1rem;">🛠️</span>
+                    <strong style="color: #166534; font-size: 0.92rem;" data-i18n="issue_remarks_title">Municipal Resolution Notes</strong>
+                </div>
+                <p style="color: #14532d; font-size: 0.95rem; margin: 0; line-height: 1.5;">
+                    {{ issue.admin_remarks }}
+                </p>
+            </div>
+            {% endif %}
+
+            <div style="display: flex; gap: 1rem; margin-top: 2rem; flex-wrap: wrap;">
+                <a href="/issue/{{ issue.ticket_id }}" class="btn-primary" style="padding: 0.8rem 1.5rem;" data-i18n="issue_track_live">
+                    View Detailed Ticket Inspection →
+                </a>
+                <a href="/dashboard" class="btn-secondary" data-i18n="issue_back_dash">
+                    ← Back to Dashboard
+                </a>
+            </div>
+        </section>
+        {% elif not ticket_id %}
+        <!-- Welcome Card when no ticket search has been performed yet -->
+        <section class="track-result-card" style="text-align: center; padding: 3rem 2rem;">
+            <div style="font-size: 3rem; margin-bottom: 1rem;">📍</div>
+            <h2 style="font-size: 1.5rem; font-weight: 800; color: #0f172a; margin-bottom: 0.6rem;">
+                Track Any Municipal Work Order
+            </h2>
+            <p style="color: var(--text-muted); max-width: 550px; margin: 0 auto 1.8rem; line-height: 1.6;">
+                Every grievance submitted through the AI-Civic Platform is assigned a unique reference code. Citizens can follow each phase from zero-shot AI verification to municipal crew dispatch and final on-site resolution.
+            </p>
+            <div style="display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap;">
+                <a href="/dashboard" class="btn-primary" style="padding: 0.8rem 1.6rem;">
+                    Browse All Active Issues
+                </a>
+                <a href="/report" class="btn-secondary" data-i18n="nav_report">
+                    Report a New Issue
+                </a>
+            </div>
+        </section>
+        {% endif %}
+    </main>
+
+    <footer class="modern-footer">
+        <div class="footer-grid">
+            <div class="footer-col">
+                <h4 style="font-size: 1.25rem; font-weight: 800; background: var(--gradient-primary); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;" data-i18n="nav_brand">AI-Civic Platform</h4>
+                <p style="margin-bottom: 1rem;" data-i18n="footer_brand_desc">
+                    Autonomous Civic Grievance & Dispatch Platform powered by Computer Vision AI, zero-shot visual verification, and area-based crowd escalation.
+                </p>
+            </div>
+
+            <div class="footer-col">
+                <h4 data-i18n="footer_nav">Navigation</h4>
+                <ul>
+                    <li><a href="/" data-i18n="nav_home">Home</a></li>
+                    <li><a href="/about" data-i18n="footer_about_link">About Us</a></li>
+                    <li><a href="/track" data-i18n="nav_track">Track Ticket</a></li>
+                    <li><a href="/dashboard" data-i18n="footer_dash_link">Citizen Dashboard</a></li>
+                    <li><a href="/report" data-i18n="footer_report_link">Report an Issue</a></li>
+                </ul>
+            </div>
+
+            <div class="footer-col">
+                <h4 data-i18n="footer_depts">Departments</h4>
+                <ul>
+                    <li><a href="/about#departments" data-i18n="footer_pwd">Public Works Dept (PWD)</a></li>
+                    <li><a href="/about#departments" data-i18n="footer_traffic">City Traffic Police</a></li>
+                    <li><a href="/about#departments" data-i18n="footer_sanitation">Municipal Sanitation</a></li>
+                </ul>
+            </div>
+
+            <div class="footer-col">
+                <h4 data-i18n="footer_assistance">Civic Assistance</h4>
+                <p style="margin-bottom: 0.8rem;" data-i18n="footer_helpline_desc">Emergency Civic Helplines are available 24/7 for critical life-threatening infrastructure hazards.</p>
+                <p style="font-weight: 700; color: white;" data-i18n="footer_helpline_num">📞 Municipal Helpline: 1800-CIVIC-AID</p>
+            </div>
+        </div>
+
+        <div class="footer-bottom">
+            <span data-i18n="footer_copy">&copy; 2026 AI-Civic Platform. Dedicated to Smart, Clean & Transparent Governance.</span>
+        </div>
+    </footer>
+    <script src="/static/lang.js"></script>
+</body>
+</html>

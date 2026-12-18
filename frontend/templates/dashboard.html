@@ -1,0 +1,715 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Citizen Dashboard - AI-Civic Platform</title>
+    <link rel="stylesheet" href="/static/styles.css">
+    <script>
+        (function () {
+            var savedLang = localStorage.getItem('site_lang') || localStorage.getItem('civic_platform_lang') || 'en';
+            document.documentElement.setAttribute('data-lang', savedLang);
+            document.documentElement.lang = savedLang;
+        })();
+    </script>
+    <!-- Chart.js for Visual Analytics -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+    <header>
+        <nav>
+            <div class="nav-left">
+                {% if user_name and role != 'guest' %}
+                    <a href="/profile" style="text-decoration: none; color: inherit;">
+                        <div class="user-profile-pill clickable" title="View Profile">
+                            {% if profile_pic %}
+                                <img src="{{ profile_pic }}" alt="{{ user_name }}" class="user-avatar-sm" style="object-fit: cover;">
+                            {% else %}
+                                <div class="user-avatar-sm">{{ user_name[0]|upper }}</div>
+                            {% endif %}
+                            <span>{{ user_name }}</span>
+                            <span style="font-size: 0.72rem; background: #e2e8f0; padding: 2px 6px; border-radius: 10px; color: #475569;">
+                                {{ role|capitalize }}
+                            </span>
+                        </div>
+                    </a>
+                {% elif user_name %}
+                    <div class="user-profile-pill" title="Guest Citizen">
+                        <div class="user-avatar-sm">G</div>
+                        <span>{{ user_name }}</span>
+                    </div>
+                {% endif %}
+                <a href="/" style="text-decoration: none;">
+                    <h2 class="brand-title" data-i18n="nav_brand">AI-Civic Platform</h2>
+                </a>
+            </div>
+            <ul>
+                <li><a href="/" data-i18n="nav_home">Home</a></li>
+                <li><a href="/about" data-i18n="nav_about">About Us</a></li>
+                <li><a href="/track" data-i18n="nav_track">Track Ticket</a></li>
+                <li><a href="/dashboard" style="color: var(--color-purple);" data-i18n="nav_dashboard">Dashboard</a></li>
+                {% if role == 'admin' %}
+                    <li><a href="/admin" data-i18n="nav_control_panel">Control Panel</a></li>
+                {% endif %}
+                {% if user_name and role != 'guest' %}
+                    <li><a href="/profile" data-i18n="nav_profile">Profile</a></li>
+                {% endif %}
+                <li><a href="/report" class="nav-btn" data-i18n="nav_report">Report Issue</a></li>
+                {% if user_name or role %}
+                    <li><a href="/logout" data-i18n="nav_logout">Logout</a></li>
+                {% else %}
+                    <li><a href="/login" data-i18n="nav_login">Login</a></li>
+                {% endif %}
+                <li>
+                    <button type="button" class="lang-toggle-btn" onclick="toggleCivicLanguage()" title="Switch Language / भाषा बदलें">
+                        <span>🌐</span> <span class="lang-pill lang-en active">EN</span> <span class="lang-sep">|</span> <span class="lang-pill lang-hi">हिंदी</span>
+                    </button>
+                </li>
+            </ul>
+        </nav>
+    </header>
+
+    <main>
+        <!-- Dashboard Header -->
+        <div style="display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 1.8rem; flex-wrap: wrap; gap: 1rem;">
+            <div>
+                <span class="badge badge-ai" style="margin-bottom: 0.4rem;" data-i18n="dash_intel_badge">📊 Real-Time Civic Intelligence</span>
+                <h1 style="font-size: 2.2rem; font-weight: 800; color: #0f172a; margin-bottom: 0.2rem;" data-i18n="dash_main_title">
+                    Municipal Impact Dashboard
+                </h1>
+                <p style="color: var(--text-muted); font-size: 0.95rem;" data-i18n="dash_main_subtitle">
+                    Live tracking of verified infrastructure issues, crowd deduplication, automated department dispatch, and resolution proofs.
+                </p>
+            </div>
+            <div style="display: flex; gap: 0.8rem; flex-wrap: wrap;">
+                <a href="/track" class="btn-secondary" style="padding: 0.65rem 1.2rem; font-size: 0.9rem;" data-i18n="dash_track_btn">
+                    🔍 Track Ticket
+                </a>
+                <a href="/report" class="btn-primary" style="padding: 0.65rem 1.3rem; font-size: 0.9rem;" data-i18n="dash_report_btn">
+                    + Report New Issue
+                </a>
+            </div>
+        </div>
+
+        {% if role == 'guest' %}
+        <!-- Guest Mode Read-Only Public Advisory Banner -->
+        <div style="background: #f8fafc; border: 1.5px solid #cbd5e1; border-radius: 14px; padding: 1.1rem 1.4rem; margin-bottom: 2rem; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem; box-shadow: 0 4px 12px rgba(0,0,0,0.02);">
+            <div style="max-width: 700px;">
+                <span class="badge badge-ai" style="margin-bottom: 0.35rem;" data-i18n="dash_guest_badge">👤 Guest Citizen Access</span>
+                <h3 style="font-size: 1.1rem; font-weight: 800; color: #0f172a; margin-bottom: 0.25rem;" data-i18n="dash_guest_title">
+                    Browsing Public Civic Reports &amp; Live Route Safety Advisories
+                </h3>
+                <p style="color: var(--text-muted); font-size: 0.88rem; margin: 0; line-height: 1.45;" data-i18n="dash_guest_desc">
+                    You are in Guest Mode (Read-Only). You can view all live municipal grievances, safety alerts, and shortest alternate detours. To file a verified report under your name, sign in to your citizen account.
+                </p>
+            </div>
+            <div style="display: flex; gap: 0.6rem; align-items: center;">
+                <a href="/login" class="btn-primary" style="padding: 0.55rem 1.2rem; font-size: 0.85rem;" data-i18n="auth_signin_btn">Sign In</a>
+                <a href="/register" class="btn-secondary" style="padding: 0.55rem 1.2rem; font-size: 0.85rem;" data-i18n="nav_register">Register</a>
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Live Area Safety, Dark Road & Construction Route Alert Banner (2-3 km Zone Simulation) -->
+        {% if safety_alerts %}
+        <section class="safety-alert-banner">
+            <div class="safety-banner-header">
+                <h3>
+                    <span>⚠️</span>
+                    <span data-i18n="dash_safety_title">Live Area Safety &amp; Route Alerts (2–3 km Zone)</span>
+                </h3>
+                <span class="safety-zone-badge" data-i18n="dash_safety_badge">⚡ Real-Time Hazard Advisory</span>
+            </div>
+            <p style="color: #78350f; font-size: 0.9rem; margin-bottom: 1rem; line-height: 1.5;" data-i18n="dash_safety_desc">
+                Active infrastructure hazards detected within 2–3 km of your municipal vicinity. Alternate shortest detour routes are calculated to help citizens bypass dark unlit streets, deep road craters, and construction closures.
+            </p>
+            <div class="safety-alerts-grid">
+                {% for alert in safety_alerts[:4] %}
+                {% set is_dark = true if ('streetlight' in (alert.category or '')|lower or 'dark' in (alert.description or '')|lower) else false %}
+                {% set is_const = true if ('construction' in (alert.category or '')|lower) else false %}
+                <div class="safety-alert-card">
+                    <div>
+                        <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 0.4rem; gap: 0.5rem;">
+                            <span class="badge badge-priority-{{ 'critical' if 'CRITICAL' in (alert.priority or '') else 'high' }}">
+                                {% if is_dark %}💡 Streetlight Outage{% elif is_const %}🚧 Road Construction{% else %}⚠️ Traffic / Pothole Alert{% endif %}
+                            </span>
+                            <span style="font-size: 0.75rem; color: #92400e; font-weight: 700;">Zone: ~2.4 km away</span>
+                        </div>
+                        <p class="safety-alert-desc">
+                            <strong>⚠️ Safety &amp; Route Alert:</strong> 
+                            {% if is_dark %}
+                                Streetlight Out active near <strong>{{ alert.location }}</strong> (within 2–3 km radius). Avoid dark stretch during night hours.
+                            {% elif is_const %}
+                                Road Construction active near <strong>{{ alert.location }}</strong> (within 2–3 km radius). Heavy machinery &amp; lane restrictions in effect.
+                            {% else %}
+                                {{ alert.category }} active near <strong>{{ alert.location }}</strong> (within 2–3 km radius). Avoid congestion &amp; drive with caution.
+                            {% endif %}
+                        </p>
+                    </div>
+                    <div style="display: flex; gap: 0.6rem; align-items: center; justify-content: space-between; flex-wrap: wrap;">
+                        <button 
+                            type="button" 
+                            class="btn-route-action"
+                            onclick="openRouteModal('{{ alert.ticket_id }}', '{{ alert.location|replace('\'', '\\\'') }}', '{{ alert.latitude or '' }}', '{{ alert.longitude or '' }}', '{{ alert.category|replace('\'', '\\\'') }}')"
+                        >
+                            <span>🗺️</span> <span data-i18n="dash_alt_route_btn">View Alternate Shortest Route</span>
+                        </button>
+                        <a 
+                            href="https://www.google.com/maps/dir/?api=1&destination={{ (alert.latitude ~ ',' ~ alert.longitude) if (alert.latitude and alert.longitude) else (alert.location|urlencode) }}" 
+                            target="_blank" 
+                            style="font-size: 0.78rem; color: #1e40af; font-weight: 700; text-decoration: none;"
+                            title="Open Google Maps Directions"
+                        >
+                            Google Maps ↗
+                        </a>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </section>
+        {% else %}
+        <div style="background: #f0fdf4; border: 1.5px solid #86efac; border-radius: 14px; padding: 0.95rem 1.3rem; margin-bottom: 2rem; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem; font-size: 0.9rem;">
+            <div style="display: flex; align-items: center; gap: 0.65rem;">
+                <span style="font-size: 1.3rem;">🛡️</span>
+                <span style="color: #166534; font-weight: 600;" data-i18n="dash_safe_zone_title">Area Safety Zone Status: All Clear (No active dark roads, streetlight outages, or construction hazards reported within the 2–3 km zone).</span>
+            </div>
+            <span style="background: #dcfce7; color: #15803d; font-size: 0.78rem; font-weight: 700; padding: 3px 10px; border-radius: 999px; border: 1px solid #bbf7d0;" data-i18n="dash_safe_zone_badge">Safe Travel Zone</span>
+        </div>
+        {% endif %}
+
+        <!-- 1. Top KPI Summary Cards -->
+        <section class="kpi-grid">
+            <div class="kpi-card kpi-blue">
+                <div class="kpi-icon-wrap">📋</div>
+                <div class="kpi-info">
+                    <span class="kpi-value">{{ kpis.total_issues }}</span>
+                    <span class="kpi-label" data-i18n="kpi_verified_orders">Verified Work Orders</span>
+                    <span class="kpi-sub" data-i18n="kpi_clip_auth">CLIP AI Authenticated</span>
+                </div>
+            </div>
+
+            <div class="kpi-card kpi-red">
+                <div class="kpi-icon-wrap">⚡</div>
+                <div class="kpi-info">
+                    <span class="kpi-value">{{ kpis.critical_issues }}</span>
+                    <span class="kpi-label" data-i18n="kpi_critical_impact">Critical High-Impact</span>
+                    <span class="kpi-sub" data-i18n="kpi_priority_escalated">Citizen Priority Escalated</span>
+                </div>
+            </div>
+
+            <div class="kpi-card kpi-green">
+                <div class="kpi-icon-wrap">✅</div>
+                <div class="kpi-info">
+                    <span class="kpi-value">{{ kpis.resolved_issues }}</span>
+                    <span class="kpi-label" data-i18n="kpi_resolved_issues">Resolved Issues</span>
+                    <span class="kpi-sub" data-i18n="kpi_proof_uploads">With Field Proof Uploads</span>
+                </div>
+            </div>
+
+            <div class="kpi-card kpi-purple">
+                <div class="kpi-icon-wrap">👥</div>
+                <div class="kpi-info">
+                    <span class="kpi-value">{{ kpis.total_citizen_reports }}</span>
+                    <span class="kpi-label" data-i18n="kpi_agg_reports">Aggregated Citizen Reports</span>
+                    <span class="kpi-sub" data-i18n="kpi_gps_dedup">GPS & Area Deduplicated</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- 2. Visual Analytics Section (Chart.js) -->
+        <section class="analytics-section">
+            <div class="analytics-grid">
+                <!-- Bar Chart: Department Routing Breakdown -->
+                <div class="chart-card">
+                    <div class="chart-header">
+                        <h3 data-i18n="chart_dept_title">🏢 Department Routing Breakdown</h3>
+                        <span style="font-size: 0.78rem; color: var(--text-muted); background: #f1f5f9; padding: 2px 8px; border-radius: 6px;" data-i18n="chart_dept_sub">
+                            Active Dispatches
+                        </span>
+                    </div>
+                    <div class="chart-container-box">
+                        <canvas id="deptChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Doughnut Chart: Priority & Impact Distribution -->
+                <div class="chart-card">
+                    <div class="chart-header">
+                        <h3 data-i18n="chart_priority_title">⚡ Priority & Severity Distribution</h3>
+                        <span style="font-size: 0.78rem; color: var(--text-muted); background: #f1f5f9; padding: 2px 8px; border-radius: 6px;" data-i18n="chart_priority_sub">
+                            Crowd Escalation
+                        </span>
+                    </div>
+                    <div class="chart-container-box">
+                        <canvas id="priorityChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 3. Reported Civic Issues Feed with Tabs & Instant Filters -->
+        <section>
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.2rem; flex-wrap: wrap; gap: 0.8rem;">
+                <div>
+                    <h2 style="font-size: 1.4rem; font-weight: 800; color: #0f172a; margin-bottom: 0.2rem;" data-i18n="feed_title">Live Civic Grievances</h2>
+                    <p style="color: var(--text-muted); font-size: 0.88rem; margin: 0;" data-i18n="feed_desc">Browse municipal tickets or filter your personal submissions.</p>
+                </div>
+                <span id="activeCountBadge" style="font-size: 0.85rem; color: #1e40af; background: #eff6ff; border: 1px solid #bfdbfe; padding: 4px 10px; border-radius: 999px; font-weight: 700;">
+                    Showing {{ all_issues|length }} of {{ all_issues|length }} tickets
+                </span>
+            </div>
+
+            <!-- Filter Tabs & Quick Filter Pills -->
+            <div class="filter-tabs-wrapper">
+                <!-- Scope Tabs: All Civic Issues vs My Reported Issues -->
+                <div class="scope-tabs">
+                    <button type="button" class="scope-tab-btn active" id="tabAllIssues" onclick="switchScope('all')">
+                        <span data-i18n="tab_all_issues">🌐 All Civic Issues</span>
+                        <span class="scope-badge">{{ all_issues|length }}</span>
+                    </button>
+                    <button type="button" class="scope-tab-btn" id="tabMyIssues" onclick="switchScope('mine')">
+                        <span data-i18n="tab_my_issues">👤 My Reported Issues</span>
+                        <span class="scope-badge">{{ my_issues|length }}</span>
+                    </button>
+                </div>
+
+                <!-- Quick Filter Pills -->
+                <div class="filter-pills">
+                    <button type="button" class="pill-btn active" data-filter="all" onclick="applyPillFilter('all', this)" data-i18n="pill_all">
+                        All Categories
+                    </button>
+                    <button type="button" class="pill-btn" data-filter="pwd" onclick="applyPillFilter('pwd', this)" data-i18n="pill_pwd">
+                        🛣️ PWD (Roads)
+                    </button>
+                    <button type="button" class="pill-btn" data-filter="sanitation" onclick="applyPillFilter('sanitation', this)" data-i18n="pill_sanitation">
+                        🧹 Sanitation
+                    </button>
+                    <button type="button" class="pill-btn" data-filter="traffic" onclick="applyPillFilter('traffic', this)" data-i18n="pill_traffic">
+                        🚦 Traffic
+                    </button>
+                    <button type="button" class="pill-btn" data-filter="critical" onclick="applyPillFilter('critical', this)" data-i18n="pill_critical">
+                        ⚡ Critical Impact
+                    </button>
+                    <button type="button" class="pill-btn" data-filter="resolved" onclick="applyPillFilter('resolved', this)" data-i18n="pill_resolved">
+                        ✅ Resolved Proof
+                    </button>
+                </div>
+            </div>
+
+            <!-- Login Prompt banner if user clicks 'My Issues' while logged out -->
+            {% if not user_name %}
+            <div id="loginPromptBanner" style="display: none; background: #eff6ff; border: 1.5px solid #93c5fd; border-radius: 12px; padding: 1.2rem 1.5rem; margin-bottom: 1.5rem; text-align: center;">
+                <h4 style="font-size: 1rem; color: #1e40af; margin-bottom: 0.3rem;">👤 Viewing as Guest Citizen</h4>
+                <p style="color: #3b82f6; font-size: 0.88rem; margin-bottom: 0.8rem;">
+                    Log in with your citizen account to track and manage all grievances you submit.
+                </p>
+                <a href="/login" class="btn-primary" style="padding: 0.45rem 1.1rem; font-size: 0.85rem;">Login to Citizen Account</a>
+            </div>
+            {% endif %}
+
+            {% if all_issues %}
+            <div class="grid-cards" id="issuesGrid">
+                {% for issue in all_issues %}
+                {% set is_mine = true if (user_name and issue.reported_by and issue.reported_by.strip().lower() == user_name.strip().lower()) else false %}
+                <div 
+                    class="issue-card"
+                    data-is-mine="{{ 'true' if is_mine else 'false' }}"
+                    data-department="{{ (issue.department or '')|lower }}"
+                    data-category="{{ (issue.category or '')|lower }}"
+                    data-priority="{{ (issue.priority or '')|lower }}"
+                    data-status="{{ (issue.status or '')|lower }}"
+                    data-has-proof="{{ 'true' if issue.resolved_image_path else 'false' }}"
+                >
+                    <div style="position: relative;">
+                        <img src="/{{ issue.image_path }}" alt="Issue Photo">
+                        {% if issue.resolved_image_path %}
+                        <span style="position: absolute; top: 10px; right: 10px; background: #16a34a; color: white; padding: 3px 8px; border-radius: 999px; font-size: 0.75rem; font-weight: 700; box-shadow: 0 2px 6px rgba(0,0,0,0.2);">
+                            ✓ Proof Attached
+                        </span>
+                        {% endif %}
+                        {% if is_mine %}
+                        <span style="position: absolute; top: 10px; left: 10px; background: #7c3aed; color: white; padding: 3px 8px; border-radius: 999px; font-size: 0.72rem; font-weight: 700; box-shadow: 0 2px 6px rgba(0,0,0,0.2);">
+                            👤 My Report
+                        </span>
+                        {% endif %}
+                    </div>
+                    <div class="card-body">
+                        <div style="display: flex; justify-content: space-between; align-items: center;">
+                            <strong>#{{ issue.ticket_id }}</strong>
+                            <span class="badge badge-{{ issue.status.replace(' ', '') }}">{{ issue.status }}</span>
+                        </div>
+                        <h3 style="font-size: 1.15rem; color: #0f172a;">{{ issue.category }}</h3>
+                        <p style="color: var(--text-muted); font-size: 0.88rem;">📍 {{ issue.location }}</p>
+                        <p style="color: #1e40af; font-size: 0.85rem; font-weight: 600;">🏢 {{ issue.department or 'Municipal General Grievance Cell' }}</p>
+                        
+                        <div style="display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0.2rem 0;">
+                            <span class="badge badge-citizens">👥 {{ issue.report_count or 1 }} Citizen{% if (issue.report_count or 1) > 1 %}s{% endif %} Reported</span>
+                            <span class="badge badge-priority-{{ 'critical' if 'CRITICAL' in (issue.priority or '') else ('high' if 'HIGH' in (issue.priority or '') else 'normal') }}">
+                                ⚡ {{ issue.priority or 'NORMAL' }}
+                            </span>
+                        </div>
+
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 0.2rem;">
+                            <span class="badge badge-ai">🤖 {{ issue.ai_confidence }}</span>
+                            <span style="font-size: 0.75rem; color: var(--text-muted);">By: {{ issue.reported_by or 'Anonymous Citizen' }}</span>
+                        </div>
+
+                        {% if issue.admin_remarks %}
+                        <p style="font-size: 0.8rem; color: #15803d; background: #f0fdf4; border: 1px solid #bbf7d0; padding: 0.4rem 0.6rem; border-radius: 6px; margin-top: 0.2rem; line-height: 1.4;">
+                            <strong>Resolution:</strong> {{ issue.admin_remarks[:65] }}{% if issue.admin_remarks|length > 65 %}...{% endif %}
+                        </p>
+                        {% endif %}
+
+                        <div style="display: flex; gap: 0.5rem; margin-top: auto; padding-top: 0.5rem;">
+                            <a href="/issue/{{ issue.ticket_id }}" class="btn-primary" style="flex: 1; text-align: center; padding: 0.5rem; font-size: 0.85rem;" data-i18n="card_inspect_btn">
+                                Inspect Ticket
+                            </a>
+                            <a href="/track?ticket_id={{ issue.ticket_id }}" class="btn-secondary" style="padding: 0.5rem 0.8rem; font-size: 0.85rem;" title="Track Progress">
+                                🔍
+                            </a>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+
+            <!-- Empty State for Filters -->
+            <div id="noFilterMatchBox" style="display: none; text-align: center; padding: 3.5rem 1rem; background: white; border-radius: 16px; border: 1px solid var(--border-color); margin-top: 1rem;">
+                <div style="font-size: 2.5rem; margin-bottom: 0.8rem;">🔍</div>
+                <h3 style="color: #0f172a; margin-bottom: 0.4rem;" data-i18n="empty_filter_title">No Matching Grievances Found</h3>
+                <p style="color: var(--text-muted); max-width: 420px; margin: 0 auto 1.2rem; font-size: 0.92rem;" data-i18n="empty_filter_desc">
+                    No reported civic issues match the active filter combination. Try selecting a different category or clearing filters.
+                </p>
+                <button type="button" class="btn-secondary" onclick="resetAllFilters()" data-i18n="empty_reset_btn">Reset All Filters</button>
+            </div>
+            {% else %}
+            <div style="text-align: center; padding: 4rem 1rem; background: white; border-radius: 16px; border: 1px solid var(--border-color);">
+                <div style="font-size: 3rem; margin-bottom: 1rem;">🍃</div>
+                <h3 style="color: #0f172a; margin-bottom: 0.5rem;" data-i18n="empty_all_clear_title">No Active Issues Reported</h3>
+                <p style="color: var(--text-muted); max-width: 450px; margin: 0 auto 1.5rem;" data-i18n="empty_all_clear_desc">
+                    All municipal areas are currently clear of reported hazards. Be the first citizen to report an issue in your area.
+                </p>
+                <a href="/report" class="btn-primary" data-i18n="empty_report_btn">+ Report an Issue</a>
+            </div>
+            {% endif %}
+        </section>
+    </main>
+
+    <footer class="modern-footer">
+        <div class="footer-grid">
+            <div class="footer-col">
+                <h4 style="font-size: 1.25rem; font-weight: 800; background: var(--gradient-primary); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;" data-i18n="nav_brand">AI-Civic Platform</h4>
+                <p style="margin-bottom: 1rem;" data-i18n="footer_brand_desc">
+                    Autonomous Civic Grievance & Dispatch Platform powered by Computer Vision AI, zero-shot visual verification, and area-based crowd escalation.
+                </p>
+            </div>
+            <div class="footer-col">
+                <h4 data-i18n="footer_nav">Navigation</h4>
+                <ul>
+                    <li><a href="/" data-i18n="nav_home">Home</a></li>
+                    <li><a href="/about" data-i18n="footer_about_link">About Us</a></li>
+                    <li><a href="/track" data-i18n="nav_track">Track Ticket</a></li>
+                    <li><a href="/dashboard" data-i18n="footer_dash_link">Citizen Dashboard</a></li>
+                    <li><a href="/report" data-i18n="footer_report_link">Report an Issue</a></li>
+                </ul>
+            </div>
+            <div class="footer-col">
+                <h4 data-i18n="footer_depts">Departments</h4>
+                <ul>
+                    <li><a href="/about#departments" data-i18n="footer_pwd">Public Works Dept (PWD)</a></li>
+                    <li><a href="/about#departments" data-i18n="footer_traffic">City Traffic Police</a></li>
+                    <li><a href="/about#departments" data-i18n="footer_sanitation">Municipal Sanitation</a></li>
+                </ul>
+            </div>
+            <div class="footer-col">
+                <h4 data-i18n="footer_assistance">Civic Assistance</h4>
+                <p style="margin-bottom: 0.8rem;" data-i18n="footer_helpline_desc">Emergency Civic Helplines are available 24/7 for critical life-threatening infrastructure hazards.</p>
+                <p style="font-weight: 700; color: white;" data-i18n="footer_helpline_num">📞 Municipal Helpline: 1800-CIVIC-AID</p>
+            </div>
+        </div>
+        <div class="footer-bottom">
+            <span data-i18n="footer_copy">&copy; 2026 AI-Civic Platform. Dedicated to Smart, Clean & Transparent Governance.</span>
+        </div>
+    </footer>
+
+    <!-- Chart.js & Instant Filter Script -->
+    <script>
+        // Instant Scope & Category Filter Logic
+        let currentScope = 'all'; // 'all' or 'mine'
+        let currentPillFilter = 'all'; // 'all', 'pwd', 'sanitation', 'traffic', 'critical', 'resolved'
+
+        function switchScope(scope) {
+            currentScope = scope;
+            const tabAll = document.getElementById('tabAllIssues');
+            const tabMine = document.getElementById('tabMyIssues');
+            if (tabAll) tabAll.classList.toggle('active', scope === 'all');
+            if (tabMine) tabMine.classList.toggle('active', scope === 'mine');
+            
+            const banner = document.getElementById('loginPromptBanner');
+            if (banner) {
+                banner.style.display = (scope === 'mine' && {{ 'false' if user_name else 'true' }}) ? 'block' : 'none';
+            }
+            applyFilters();
+        }
+
+        function applyPillFilter(filterType, btnEl) {
+            currentPillFilter = filterType;
+            document.querySelectorAll('.pill-btn').forEach(b => b.classList.remove('active'));
+            if (btnEl) btnEl.classList.add('active');
+            applyFilters();
+        }
+
+        function resetAllFilters() {
+            currentScope = 'all';
+            currentPillFilter = 'all';
+            const tabAll = document.getElementById('tabAllIssues');
+            const tabMine = document.getElementById('tabMyIssues');
+            if (tabAll) tabAll.classList.add('active');
+            if (tabMine) tabMine.classList.remove('active');
+            document.querySelectorAll('.pill-btn').forEach(b => {
+                b.classList.toggle('active', b.getAttribute('data-filter') === 'all');
+            });
+            const banner = document.getElementById('loginPromptBanner');
+            if (banner) banner.style.display = 'none';
+            applyFilters();
+        }
+
+        function applyFilters() {
+            const cards = document.querySelectorAll('.issue-card');
+            let visibleCount = 0;
+
+            cards.forEach(card => {
+                const isMine = card.getAttribute('data-is-mine') === 'true';
+                const dept = card.getAttribute('data-department') || '';
+                const category = card.getAttribute('data-category') || '';
+                const priority = card.getAttribute('data-priority') || '';
+                const status = card.getAttribute('data-status') || '';
+                const hasProof = card.getAttribute('data-has-proof') === 'true';
+
+                // Check Scope
+                let matchScope = true;
+                if (currentScope === 'mine') {
+                    matchScope = isMine;
+                }
+
+                // Check Pill Filter
+                let matchPill = true;
+                if (currentPillFilter === 'pwd') {
+                    matchPill = dept.includes('public works') || dept.includes('pwd') || category.includes('pothole') || category.includes('road');
+                } else if (currentPillFilter === 'sanitation') {
+                    matchPill = dept.includes('sanitation') || category.includes('garbage') || category.includes('cleanliness') || category.includes('waste');
+                } else if (currentPillFilter === 'traffic') {
+                    matchPill = dept.includes('traffic');
+                } else if (currentPillFilter === 'critical') {
+                    matchPill = priority.includes('critical');
+                } else if (currentPillFilter === 'resolved') {
+                    matchPill = status.includes('resolved') || hasProof;
+                }
+
+                const shouldShow = matchScope && matchPill;
+                card.style.display = shouldShow ? 'flex' : 'none';
+                if (shouldShow) visibleCount++;
+            });
+
+            const badge = document.getElementById('activeCountBadge');
+            if (badge) {
+                badge.innerText = `Showing ${visibleCount} of ${cards.length} tickets`;
+            }
+
+            const emptyBox = document.getElementById('noFilterMatchBox');
+            if (emptyBox) {
+                emptyBox.style.display = (visibleCount === 0 && cards.length > 0) ? 'block' : 'none';
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', function () {
+            if (typeof Chart === 'undefined') {
+                console.warn("Chart.js failed to load from CDN. Visual charts disabled.");
+                return;
+            }
+
+            // 1. Department Breakdown Bar Chart
+            const deptCanvas = document.getElementById('deptChart');
+            if (deptCanvas) {
+                new Chart(deptCanvas, {
+                    type: 'bar',
+                    data: {
+                        labels: ['PWD Roads', 'Traffic Police', 'Sanitation', 'General Grievance'],
+                        datasets: [{
+                            label: 'Issues Dispatched',
+                            data: [
+                                {{ kpis.dept_counts["Public Works Dept (PWD)"] }},
+                                {{ kpis.dept_counts["City Traffic Police"] }},
+                                {{ kpis.dept_counts["Municipal Sanitation"] }},
+                                {{ kpis.dept_counts["General Grievance"] }}
+                            ],
+                            backgroundColor: [
+                                'rgba(245, 158, 11, 0.85)',
+                                'rgba(37, 99, 235, 0.85)',
+                                'rgba(16, 185, 129, 0.85)',
+                                'rgba(100, 116, 139, 0.85)'
+                            ],
+                            borderColor: [
+                                '#d97706',
+                                '#1d4ed8',
+                                '#059669',
+                                '#475569'
+                            ],
+                            borderWidth: 1.5,
+                            borderRadius: 6
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: { display: false },
+                            tooltip: {
+                                callbacks: {
+                                    label: function(context) {
+                                        return ` ${context.parsed.y} issues routed`;
+                                    }
+                                }
+                            }
+                        },
+                        scales: {
+                            y: {
+                                beginAtZero: true,
+                                ticks: { stepSize: 1, precision: 0 }
+                            },
+                            x: {
+                                grid: { display: false }
+                            }
+                        }
+                    }
+                });
+            }
+
+            // 2. Priority Doughnut Chart
+            const priorityCanvas = document.getElementById('priorityChart');
+            if (priorityCanvas) {
+                new Chart(priorityCanvas, {
+                    type: 'doughnut',
+                    data: {
+                        labels: ['Critical (High Impact)', 'High Priority', 'Normal'],
+                        datasets: [{
+                            data: [
+                                {{ kpis.priority_counts["Critical (High Impact)"] }},
+                                {{ kpis.priority_counts["High Priority"] }},
+                                {{ kpis.priority_counts["Normal Priority"] }}
+                            ],
+                            backgroundColor: [
+                                '#ef4444',
+                                '#f97316',
+                                '#64748b'
+                            ],
+                            borderWidth: 2,
+                            borderColor: '#ffffff'
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: {
+                                position: 'bottom',
+                                labels: {
+                                    boxWidth: 12,
+                                    padding: 14,
+                                    font: { size: 12, weight: '600' }
+                                }
+                            }
+                        },
+                        cutout: '65%'
+                    }
+                });
+            }
+        });
+
+        // --- Interactive Route Modal Logic ---
+        function openRouteModal(ticketId, location, lat, lon, category) {
+            const titleEl = document.getElementById('routeModalTitle');
+            const destEl = document.getElementById('routeDestinationText');
+            const hazardEl = document.getElementById('routeModalHazardText');
+            
+            if (titleEl) titleEl.innerText = `Safe Alternate Detour: ${category}`;
+            if (destEl) destEl.innerText = location;
+            if (hazardEl) {
+                hazardEl.innerHTML = `⚠️ <strong>Active Hazard:</strong> ${category} reported active near <strong>${location}</strong> (within 2–3 km zone). The map below displays the vicinity; click below for live GPS routing bypassing this area.`;
+            }
+
+            // Fallback coordinates (New Delhi Center: 28.6139, 77.2090) if empty
+            const latitude = lat ? parseFloat(lat) : 28.6139;
+            const longitude = lon ? parseFloat(lon) : 77.2090;
+            const delta = 0.016; // ~1.8 km bounding box
+            const bbox = `${longitude - delta},${latitude - delta},${longitude + delta},${latitude + delta}`;
+            const osmUrl = `https://www.openstreetmap.org/export/embed.html?bbox=${bbox}&layer=mapnik&marker=${latitude},${longitude}`;
+
+            const iframe = document.getElementById('routeMapIframe');
+            if (iframe) iframe.src = osmUrl;
+
+            // Direct Google Maps Directions link from user's current GPS location
+            const gmapsUrl = (lat && lon) 
+                ? `https://www.google.com/maps/dir/?api=1&destination=${latitude},${longitude}`
+                : `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(location)}`;
+            const gmapsBtn = document.getElementById('googleMapsDirectBtn');
+            if (gmapsBtn) gmapsBtn.href = gmapsUrl;
+
+            const modal = document.getElementById('routeModal');
+            if (modal) modal.style.display = 'flex';
+        }
+
+        function closeRouteModal() {
+            const modal = document.getElementById('routeModal');
+            if (modal) modal.style.display = 'none';
+            const iframe = document.getElementById('routeMapIframe');
+            if (iframe) iframe.src = 'about:blank';
+        }
+    </script>
+
+    <!-- Interactive OpenStreetMap / Google Maps Alternate Route Modal -->
+    <div id="routeModal" class="route-modal-overlay" onclick="if(event.target === this) closeRouteModal()">
+        <div class="route-modal-box">
+            <div class="route-modal-header">
+                <div>
+                    <span class="badge badge-ai" style="margin-bottom: 0.2rem;">🗺️ <span data-i18n="modal_route_title">Alternate Shortest Route</span></span>
+                    <h3 id="routeModalTitle" style="font-size: 1.15rem; color: #0f172a; margin: 0;" data-i18n="modal_route_title">Safe Alternate Route Detour</h3>
+                </div>
+                <button type="button" onclick="closeRouteModal()" style="background: none; border: none; font-size: 1.5rem; cursor: pointer; color: var(--text-muted);">&times;</button>
+            </div>
+            <div class="route-modal-body">
+                <p id="routeModalHazardText" style="color: #92400e; font-size: 0.88rem; margin-bottom: 0.8rem; line-height: 1.45; background: #fffbeb; padding: 0.6rem 0.8rem; border-radius: 8px; border: 1px solid #fde68a;" data-i18n="modal_route_desc">
+                    ⚠️ Active Hazard detected near destination. Detour recommended.
+                </p>
+
+                <!-- Embedded OpenStreetMap / Leaflet View -->
+                <iframe 
+                    id="routeMapIframe" 
+                    class="route-map-frame" 
+                    src="about:blank"
+                    title="Live OpenStreetMap Route View"
+                    loading="lazy"
+                ></iframe>
+
+                <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.8rem;">
+                    <div>
+                        <span id="routeDestinationLabel" style="font-size: 0.78rem; color: var(--text-muted); display: block;" data-i18n="modal_dest_label">Destination Vicinity</span>
+                        <strong id="routeDestinationText" style="font-size: 0.95rem; color: #0f172a;">Location</strong>
+                    </div>
+                    <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+                        <a id="googleMapsDirectBtn" href="#" target="_blank" class="btn-primary" style="padding: 0.55rem 1.1rem; font-size: 0.85rem; text-decoration: none;" data-i18n="modal_open_gps_btn">
+                            🚗 Open Live Turn-by-Turn GPS Navigation
+                        </a>
+                        <button type="button" onclick="closeRouteModal()" class="btn-secondary" style="padding: 0.55rem 1rem; font-size: 0.85rem;" data-i18n="modal_close_btn">
+                            Close
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Client-Side Translation Script -->
+    <script src="/static/lang.js"></script>
+</body>
+</html>

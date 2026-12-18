@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Citizen Profile - AI-Civic Platform</title>
+    <link rel="stylesheet" href="/static/styles.css">
+    <script>
+        (function () {
+            var savedLang = localStorage.getItem('site_lang') || localStorage.getItem('civic_platform_lang') || 'en';
+            document.documentElement.setAttribute('data-lang', savedLang);
+            document.documentElement.lang = savedLang;
+        })();
+    </script>
+    <style>
+        .profile-container {
+            max-width: 860px;
+            margin: 2.5rem auto;
+            padding: 0 1rem;
+        }
+        .profile-grid {
+            display: grid;
+            grid-template-columns: 300px 1fr;
+            gap: 2rem;
+            align-items: start;
+        }
+        @media (max-width: 768px) {
+            .profile-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+        .profile-card {
+            background: white;
+            border-radius: 16px;
+            border: 1px solid var(--border-color);
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.04);
+            padding: 2rem;
+            text-align: center;
+        }
+        .profile-avatar-wrapper {
+            position: relative;
+            width: 130px;
+            height: 130px;
+            margin: 0 auto 1.2rem auto;
+        }
+        .profile-avatar-lg {
+            width: 130px;
+            height: 130px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 3.5px solid #e2e8f0;
+            box-shadow: 0 6px 16px rgba(0, 0, 0, 0.08);
+            background: #f8fafc;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 3rem;
+            font-weight: 800;
+            color: #475569;
+        }
+        .profile-form-card {
+            background: white;
+            border-radius: 16px;
+            border: 1px solid var(--border-color);
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.04);
+            padding: 2.2rem;
+        }
+        .upload-dropzone {
+            border: 2px dashed #cbd5e1;
+            border-radius: 12px;
+            padding: 1.5rem;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            background: #f8fafc;
+        }
+        .upload-dropzone:hover {
+            border-color: var(--color-purple);
+            background: #f5f3ff;
+        }
+        .stat-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: #f1f5f9;
+            padding: 0.4rem 0.9rem;
+            border-radius: 999px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: #334155;
+            margin-top: 0.5rem;
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <nav>
+            <div class="nav-left">
+                {% if user_name and role != 'guest' %}
+                    <a href="/profile" style="text-decoration: none; color: inherit;">
+                        <div class="user-profile-pill clickable" title="View Profile" style="border-color: var(--color-purple); background: #ede9fe;">
+                            {% if profile_pic %}
+                                <img src="{{ profile_pic }}" alt="{{ user_name }}" class="user-avatar-sm" style="object-fit: cover;">
+                            {% else %}
+                                <div class="user-avatar-sm">{{ user_name[0]|upper }}</div>
+                            {% endif %}
+                            <span>{{ user_name }}</span>
+                            <span style="font-size: 0.72rem; background: var(--color-purple); padding: 2px 6px; border-radius: 10px; color: white;">
+                                {{ role|capitalize if role else 'Citizen' }}
+                            </span>
+                        </div>
+                    </a>
+                {% elif user_name %}
+                    <div class="user-profile-pill" title="Guest Citizen">
+                        <div class="user-avatar-sm">G</div>
+                        <span>{{ user_name }}</span>
+                    </div>
+                {% endif %}
+                <a href="/" style="text-decoration: none;">
+                    <h2 class="brand-title" data-i18n="nav_brand">AI-Civic Platform</h2>
+                </a>
+            </div>
+            <ul>
+                <li><a href="/" data-i18n="nav_home">Home</a></li>
+                <li><a href="/about" data-i18n="nav_about">About Us</a></li>
+                <li><a href="/track" data-i18n="nav_track">Track Ticket</a></li>
+                <li><a href="/dashboard" data-i18n="nav_dashboard">Dashboard</a></li>
+                {% if role == 'admin' %}
+                    <li><a href="/admin" data-i18n="nav_control_panel">Control Panel</a></li>
+                {% endif %}
+                <li><a href="/profile" style="color: var(--color-purple); font-weight: 700;" data-i18n="nav_profile">Profile</a></li>
+                <li><a href="/report" class="nav-btn" data-i18n="nav_report">Report Issue</a></li>
+                <li><a href="/logout" data-i18n="nav_logout">Logout</a></li>
+                <li>
+                    <button type="button" class="lang-toggle-btn" onclick="toggleCivicLanguage()" title="Switch Language / भाषा बदलें">
+                        <span>🌐</span> <span class="lang-pill lang-en active">EN</span> <span class="lang-sep">|</span> <span class="lang-pill lang-hi">हिंदी</span>
+                    </button>
+                </li>
+            </ul>
+        </nav>
+    </header>
+
+    <main class="profile-container">
+        <!-- Messages -->
+        {% if msg or request.query_params.get('msg') %}
+            <div style="color: #15803d; background: #dcfce7; border: 1px solid #86efac; padding: 0.85rem 1.2rem; border-radius: 12px; margin-bottom: 1.8rem; font-size: 0.92rem; font-weight: 600; display: flex; align-items: center; gap: 8px;">
+                <span>✓</span> <span>{{ msg or request.query_params.get('msg') }}</span>
+            </div>
+        {% endif %}
+
+        {% if error or request.query_params.get('error') %}
+            <div style="color: #9f1239; background: #fee2e2; border: 1px solid #fca5a5; padding: 0.85rem 1.2rem; border-radius: 12px; margin-bottom: 1.8rem; font-size: 0.92rem; font-weight: 600; display: flex; align-items: center; gap: 8px;">
+                <span>⚠️</span> <span>{{ error or request.query_params.get('error') }}</span>
+            </div>
+        {% endif %}
+
+        <div class="profile-grid">
+            <!-- Left Column: Avatar & Overview Card -->
+            <div class="profile-card">
+                <div class="profile-avatar-wrapper">
+                    {% if profile_pic %}
+                        <img src="{{ profile_pic }}" alt="{{ user_name }}" id="avatarPreview" class="profile-avatar-lg">
+                    {% else %}
+                        <div id="avatarFallback" class="profile-avatar-lg" style="background: var(--gradient-primary); color: white;">
+                            {{ user_name[0]|upper if user_name else 'U' }}
+                        </div>
+                        <img src="" alt="Preview" id="avatarPreview" class="profile-avatar-lg" style="display: none;">
+                    {% endif %}
+                </div>
+
+                <h2 style="font-size: 1.35rem; font-weight: 800; color: #0f172a; margin-bottom: 0.2rem;">
+                    {{ user_name }}
+                </h2>
+                <p style="color: var(--text-muted); font-size: 0.88rem; margin-bottom: 0.75rem; word-break: break-all;">
+                    {{ user_email }}
+                </p>
+
+                <div style="display: flex; flex-direction: column; gap: 0.5rem; align-items: center;">
+                    <span class="stat-pill" style="background: #ede9fe; color: var(--color-purple);" data-i18n="profile_card_registered">
+                        🛡️ Verified Civic Citizen
+                    </span>
+                    <span class="stat-pill">
+                        📊 <strong style="color: #0f172a;">{{ user_reports_count }}</strong> Reports Filed
+                    </span>
+                    <span class="stat-pill" style="font-size: 0.78rem; text-transform: uppercase;">
+                        Role: <strong>{{ role|capitalize }}</strong>
+                    </span>
+                </div>
+            </div>
+
+            <!-- Right Column: Edit Profile Form -->
+            <div class="profile-form-card">
+                <div style="margin-bottom: 1.6rem;">
+                    <span class="badge badge-ai" style="margin-bottom: 0.4rem;" data-i18n="profile_badge">⚙️ Account Settings</span>
+                    <h1 style="font-size: 1.7rem; font-weight: 800; color: #0f172a; margin-bottom: 0.25rem;" data-i18n="profile_title">
+                        My Citizen Profile
+                    </h1>
+                    <p style="color: var(--text-muted); font-size: 0.9rem;" data-i18n="profile_subtitle">
+                        Manage your personal account details, display name, and avatar.
+                    </p>
+                </div>
+
+                <form action="/update-profile" method="POST" enctype="multipart/form-data" onsubmit="return validateProfileForm()">
+                    <!-- Full Name -->
+                    <div class="form-group">
+                        <label for="profileFullName" style="font-weight: 600;" data-i18n="profile_full_name">Full Name</label>
+                        <input type="text" name="fullname" id="profileFullName" required minlength="2" value="{{ user_name }}" placeholder="Enter your full name" data-i18n-placeholder="ph_fullname">
+                        <small style="color: var(--text-muted); font-size: 0.8rem; margin-top: 0.3rem; display: block;" data-i18n="profile_name_hint">
+                            This name will be credited on your verified civic reports and department work orders.
+                        </small>
+                    </div>
+
+                    <!-- Email Address (Readonly / Verified) -->
+                    <div class="form-group">
+                        <label for="profileEmail" style="font-weight: 600;" data-i18n="profile_email">Registered Email Address</label>
+                        <input type="email" id="profileEmail" value="{{ user_email }}" readonly style="background: #f1f5f9; cursor: not-allowed; color: #64748b;">
+                        <small style="color: var(--text-muted); font-size: 0.8rem; margin-top: 0.3rem; display: block;">
+                            🔒 Email address is uniquely bound to your citizen account for municipal security.
+                        </small>
+                    </div>
+
+                    <!-- Profile Picture Upload -->
+                    <div class="form-group">
+                        <label style="font-weight: 600;" data-i18n="profile_photo">Profile Picture</label>
+                        <div class="upload-dropzone" onclick="document.getElementById('profilePicInput').click()">
+                            <div style="font-size: 2rem; margin-bottom: 0.4rem;">📷</div>
+                            <p style="font-size: 0.92rem; font-weight: 600; color: #1e293b; margin-bottom: 0.2rem;" data-i18n="profile_upload_avatar">
+                                Click or drag to upload new picture
+                            </p>
+                            <p style="font-size: 0.8rem; color: var(--text-muted); margin: 0;" data-i18n="profile_photo_hint">
+                                Upload a JPG, PNG, or WEBP image (max 3MB)
+                            </p>
+                            <span id="selectedFileName" style="display: none; font-size: 0.82rem; color: var(--color-purple); font-weight: 600; margin-top: 0.5rem;"></span>
+                        </div>
+                        <input type="file" name="profile_picture" id="profilePicInput" accept="image/png, image/jpeg, image/jpg, image/webp" style="display: none;" onchange="handleProfilePicChange(this)">
+                    </div>
+
+                    <div style="display: flex; gap: 1rem; align-items: center; margin-top: 1.8rem; flex-wrap: wrap;">
+                        <button type="submit" class="btn-primary" style="padding: 0.75rem 1.6rem; font-size: 0.95rem;" data-i18n="profile_save_btn">
+                            💾 Save Changes
+                        </button>
+                        <a href="/dashboard" class="btn-secondary" style="padding: 0.75rem 1.4rem; font-size: 0.95rem; text-decoration: none;" data-i18n="profile_back_dash">
+                            ← Back to Dashboard
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        function handleProfilePicChange(input) {
+            if (!input.files || !input.files[0]) return;
+            var file = input.files[0];
+
+            // Validate size
+            if (file.size > 3 * 1024 * 1024) {
+                alert('Profile picture size exceeds 3MB limit.');
+                input.value = '';
+                return;
+            }
+
+            // Display file name
+            var nameSpan = document.getElementById('selectedFileName');
+            if (nameSpan) {
+                nameSpan.textContent = 'Selected: ' + file.name + ' (' + (file.size / 1024).toFixed(1) + ' KB)';
+                nameSpan.style.display = 'block';
+            }
+
+            // Live image preview
+            var reader = new FileReader();
+            reader.onload = function (e) {
+                var previewImg = document.getElementById('avatarPreview');
+                var fallback = document.getElementById('avatarFallback');
+
+                if (previewImg) {
+                    previewImg.src = e.target.result;
+                    previewImg.style.display = 'block';
+                }
+                if (fallback) {
+                    fallback.style.display = 'none';
+                }
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function validateProfileForm() {
+            var name = document.getElementById('profileFullName').value.trim();
+            if (name.length < 2) {
+                alert('Full name must be at least 2 characters.');
+                return false;
+            }
+            return true;
+        }
+    </script>
+    <script src="/static/lang.js"></script>
+</body>
+</html>

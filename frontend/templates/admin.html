@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Admin Panel - AI-Civic Platform</title>
+    <link rel="stylesheet" href="/static/styles.css">
+    <script>
+        (function () {
+            var savedLang = localStorage.getItem('site_lang') || localStorage.getItem('civic_platform_lang') || 'en';
+            document.documentElement.setAttribute('data-lang', savedLang);
+            document.documentElement.lang = savedLang;
+        })();
+    </script>
+</head>
+<body>
+    <header>
+        <nav>
+            <div class="nav-left">
+                {% if user_name and role != 'guest' %}
+                    <a href="/profile" style="text-decoration: none; color: inherit;">
+                        <div class="user-profile-pill clickable" title="View Profile">
+                            {% if profile_pic %}
+                                <img src="{{ profile_pic }}" alt="{{ user_name }}" class="user-avatar-sm" style="object-fit: cover;">
+                            {% else %}
+                                <div class="user-avatar-sm">{{ user_name[0]|upper }}</div>
+                            {% endif %}
+                            <span>{{ user_name }}</span>
+                            <span style="font-size: 0.72rem; background: #e2e8f0; padding: 2px 6px; border-radius: 10px; color: #475569;">
+                                {{ role|capitalize if role else 'Admin' }}
+                            </span>
+                        </div>
+                    </a>
+                {% elif user_name %}
+                    <div class="user-profile-pill" title="Guest Citizen">
+                        <div class="user-avatar-sm">G</div>
+                        <span>{{ user_name }}</span>
+                    </div>
+                {% endif %}
+                <a href="/" style="text-decoration: none;">
+                    <h2 class="brand-title" data-i18n="nav_brand">AI-Civic Platform</h2>
+                </a>
+            </div>
+
+            <ul>
+                <li><a href="/" data-i18n="nav_home">Home</a></li>
+                <li><a href="/about" data-i18n="nav_about">About Us</a></li>
+                <li><a href="/track" data-i18n="nav_track">Track Ticket</a></li>
+                <li><a href="/dashboard" data-i18n="nav_dashboard">Dashboard</a></li>
+                {% if role == 'admin' %}
+                    <li><a href="/admin" style="color: var(--color-purple);" data-i18n="nav_control_panel">Control Panel</a></li>
+                {% endif %}
+                {% if user_name and role != 'guest' %}
+                    <li><a href="/profile" data-i18n="nav_profile">Profile</a></li>
+                {% endif %}
+                <li><a href="/report" class="nav-btn" data-i18n="nav_report">Report Issue</a></li>
+                {% if user_name or role %}
+                    <li><a href="/logout" data-i18n="nav_logout">Logout</a></li>
+                {% else %}
+                    <li><a href="/login" data-i18n="nav_login">Login</a></li>
+                {% endif %}
+                <li>
+                    <button type="button" class="lang-toggle-btn" onclick="toggleCivicLanguage()" title="Switch Language / भाषा बदलें">
+                        <span>🌐</span> <span class="lang-pill lang-en active">EN</span> <span class="lang-sep">|</span> <span class="lang-pill lang-hi">हिंदी</span>
+                    </button>
+                </li>
+            </ul>
+        </nav>
+    </header>
+    <main>
+        <h2 data-i18n="admin_main_title">Municipal Command Center</h2>
+        <div class="table-container">
+            <table>
+                <thead>
+                    <tr>
+                        <th data-i18n="th_ticket_id">Ticket ID</th>
+                        <th data-i18n="th_photo">Photo</th>
+                        <th data-i18n="th_category">Category</th>
+                        <th data-i18n="th_department">Department</th>
+                        <th data-i18n="th_location">Location</th>
+                        <th data-i18n="th_citizen_count">Citizen Count</th>
+                        <th data-i18n="th_priority">Priority</th>
+                        <th data-i18n="th_ai_score">AI Score</th>
+                        <th data-i18n="th_status">Status</th>
+                        <th data-i18n="th_action_proof">Action &amp; Resolution Proof</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for issue in issues %}
+                    <tr>
+                        <td><a href="/issue/{{ issue.ticket_id }}"><strong>#{{ issue.ticket_id }}</strong></a></td>
+                        <td>
+                            <div style="position: relative; display: inline-block;">
+                                <img src="/{{ issue.image_path }}" style="width: 55px; height: 42px; object-fit: cover; border-radius: 6px; border: 1px solid var(--border-color);">
+                                {% if issue.resolved_image_path %}
+                                    <span title="After-fix proof photo attached" style="position: absolute; bottom: -3px; right: -3px; background: #16a34a; color: white; font-size: 0.65rem; border-radius: 50%; width: 15px; height: 15px; display: flex; align-items: center; justify-content: center; font-weight: 800;">✓</span>
+                                {% endif %}
+                            </div>
+                        </td>
+                        <td>{{ issue.category }}</td>
+                        <td><span class="badge badge-dept">{{ issue.department or 'Municipal General Grievance Cell' }}</span></td>
+                        <td>{{ issue.location }}</td>
+                        <td><span class="badge badge-citizens">👥 {{ issue.report_count or 1 }}</span></td>
+                        <td>
+                            <span class="badge badge-priority-{{ 'critical' if 'CRITICAL' in (issue.priority or '') else ('high' if 'HIGH' in (issue.priority or '') else 'normal') }}">
+                                {{ issue.priority or 'NORMAL' }}
+                            </span>
+                        </td>
+                        <td><span class="badge badge-ai">{{ issue.ai_confidence }}</span></td>
+                        <td><span class="badge badge-{{ issue.status.replace(' ', '') }}">{{ issue.status }}</span></td>
+                        <td style="min-width: 250px;">
+                            <form action="/update-status" method="POST" enctype="multipart/form-data" style="display: flex; flex-direction: column; gap: 0.35rem;">
+                                <input type="hidden" name="ticket_id" value="{{ issue.ticket_id }}">
+                                
+                                <div style="display: flex; gap: 0.4rem; align-items: center;">
+                                    <select name="status" style="padding: 0.35rem 0.5rem; font-size: 0.82rem; border-radius: 6px; border: 1.5px solid var(--border-color); font-weight: 600; flex: 1;">
+                                        <option value="Submitted to Govt" {% if issue.status == 'Submitted to Govt' %}selected{% endif %}>Submitted to Govt</option>
+                                        <option value="Pending" {% if issue.status == 'Pending' %}selected{% endif %}>Pending</option>
+                                        <option value="In Progress" {% if issue.status == 'In Progress' %}selected{% endif %}>In Progress</option>
+                                        <option value="Resolved" {% if issue.status == 'Resolved' %}selected{% endif %}>Resolved</option>
+                                    </select>
+                                    <button type="submit" class="btn-primary" style="padding: 0.35rem 0.8rem; font-size: 0.82rem; white-space: nowrap;" data-i18n="admin_update_btn">
+                                        Update
+                                    </button>
+                                </div>
+
+                                <div>
+                                    <input 
+                                        type="text" 
+                                        name="admin_remarks" 
+                                        placeholder="Admin remarks (e.g. Fixed by PWD)..." 
+                                        data-i18n-placeholder="ph_admin_remarks"
+                                        value="{{ issue.admin_remarks or '' }}"
+                                        style="width: 100%; padding: 0.35rem 0.5rem; font-size: 0.8rem; border-radius: 6px; border: 1px solid var(--border-color);"
+                                    >
+                                </div>
+
+                                <div style="display: flex; align-items: center; justify-content: space-between; gap: 0.4rem; font-size: 0.75rem;">
+                                    <label style="color: var(--text-muted); cursor: pointer; display: flex; align-items: center; gap: 0.2rem;" title="Upload photo proof of resolution">
+                                        <span style="font-weight: 600;" data-i18n="admin_fix_photo_label">Fix Photo:</span>
+                                        <input type="file" name="resolved_image" accept="image/*" style="font-size: 0.72rem; max-width: 140px;">
+                                    </label>
+                                    {% if issue.resolved_image_path %}
+                                        <a href="/{{ issue.resolved_image_path }}" target="_blank" style="color: #16a34a; font-weight: 700; text-decoration: none;" title="Click to view resolution photo" data-i18n="admin_view_proof_link">
+                                            ✓ View Proof
+                                        </a>
+                                    {% endif %}
+                                </div>
+                            </form>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </main>
+    <footer class="modern-footer">
+        <div class="footer-grid">
+            <div class="footer-col">
+                <h4 style="font-size: 1.25rem; font-weight: 800; background: var(--gradient-primary); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;" data-i18n="nav_brand">AI-Civic Platform</h4>
+                <p style="margin-bottom: 1rem;" data-i18n="footer_brand_desc">
+                    Autonomous Civic Grievance & Dispatch Platform powered by Computer Vision AI, zero-shot visual verification, and area-based crowd escalation.
+                </p>
+                <div style="display: flex; align-items: center; gap: 0.5rem; font-size: 0.85rem; color: #10b981; font-weight: 600;">
+                    <span style="width: 8px; height: 8px; border-radius: 50%; background: #10b981; display: inline-block;"></span>
+                    <span data-i18n="footer_status">Municipal Command &amp; Control Active</span>
+                </div>
+            </div>
+
+            <div class="footer-col">
+                <h4 data-i18n="footer_nav">Navigation</h4>
+                <ul>
+                    <li><a href="/" data-i18n="nav_home">Home</a></li>
+                    <li><a href="/about" data-i18n="footer_about_link">About Us</a></li>
+                    <li><a href="/track" data-i18n="nav_track">Track Ticket</a></li>
+                    <li><a href="/dashboard" data-i18n="footer_dash_link">Citizen Dashboard</a></li>
+                    <li><a href="/report" data-i18n="footer_report_link">Report an Issue</a></li>
+                    <li><a href="/admin" data-i18n="nav_control_panel">Control Panel</a></li>
+                </ul>
+            </div>
+
+            <div class="footer-col">
+                <h4 data-i18n="footer_depts">Departments</h4>
+                <ul>
+                    <li><a href="/about#departments" data-i18n="footer_pwd">Public Works Dept (PWD)</a></li>
+                    <li><a href="/about#departments" data-i18n="footer_traffic">City Traffic Police</a></li>
+                    <li><a href="/about#departments" data-i18n="footer_sanitation">Municipal Sanitation</a></li>
+                    <li><a href="/about#departments" data-i18n="footer_grievance">General Grievance Cell</a></li>
+                </ul>
+            </div>
+
+            <div class="footer-col">
+                <h4 data-i18n="footer_assistance">Civic Assistance</h4>
+                <p style="margin-bottom: 0.8rem;" data-i18n="footer_helpline_desc">Emergency Civic Helplines are available 24/7 for critical life-threatening infrastructure hazards.</p>
+                <p style="font-weight: 700; color: white;" data-i18n="footer_helpline_num">📞 Municipal Helpline: 1800-CIVIC-AID</p>
+                <p style="font-size: 0.85rem; margin-top: 0.5rem; color: #64748b;" data-i18n="footer_version">Official Government Integration v2.4</p>
+            </div>
+        </div>
+
+        <div class="footer-bottom">
+            <span data-i18n="footer_copy">&copy; 2026 AI-Civic Platform. Dedicated to Smart, Clean & Transparent Governance.</span>
+            <div style="display: flex; gap: 1.5rem;">
+                <a href="/about" style="color: #94a3b8; text-decoration: none;" data-i18n="footer_quick_how">How It Works</a>
+                <a href="/dashboard" style="color: #94a3b8; text-decoration: none;" data-i18n="footer_quick_dash">Public Dashboard</a>
+                <a href="/admin" style="color: #94a3b8; text-decoration: none;" data-i18n="nav_control_panel">Control Panel</a>
+            </div>
+        </div>
+    </footer>
+    <script src="/static/lang.js"></script>
+</body>
+</html>

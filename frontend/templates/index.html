@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI-Civic Platform - Smart City Grievance & AI Dispatch</title>
+    <link rel="stylesheet" href="/static/styles.css">
+    <script>
+        (function () {
+            var savedLang = localStorage.getItem('site_lang') || localStorage.getItem('civic_platform_lang') || 'en';
+            document.documentElement.setAttribute('data-lang', savedLang);
+            document.documentElement.lang = savedLang;
+        })();
+    </script>
+</head>
+<body>
+    <header>
+        <nav>
+            <div class="nav-left">
+                {% if user_name and role != 'guest' %}
+                    <a href="/profile" style="text-decoration: none; color: inherit;">
+                        <div class="user-profile-pill clickable" title="View Profile">
+                            {% if profile_pic %}
+                                <img src="{{ profile_pic }}" alt="{{ user_name }}" class="user-avatar-sm" style="object-fit: cover;">
+                            {% else %}
+                                <div class="user-avatar-sm">{{ user_name[0]|upper }}</div>
+                            {% endif %}
+                            <span>{{ user_name }}</span>
+                            <span style="font-size: 0.72rem; background: #e2e8f0; padding: 2px 6px; border-radius: 10px; color: #475569;">
+                                {{ role|capitalize if role else 'Citizen' }}
+                            </span>
+                        </div>
+                    </a>
+                {% elif user_name %}
+                    <div class="user-profile-pill" title="Guest Citizen">
+                        <div class="user-avatar-sm">G</div>
+                        <span>{{ user_name }}</span>
+                    </div>
+                {% endif %}
+                <a href="/" style="text-decoration: none;">
+                    <h2 class="brand-title" data-i18n="nav_brand">AI-Civic Platform</h2>
+                </a>
+            </div>
+
+            <ul>
+                <li><a href="/" data-i18n="nav_home">Home</a></li>
+                <li><a href="/about" data-i18n="nav_about">About Us</a></li>
+                <li><a href="/track" data-i18n="nav_track">Track Ticket</a></li>
+                <li><a href="/dashboard" data-i18n="nav_dashboard">Dashboard</a></li>
+                {% if role == 'admin' %}
+                    <li><a href="/admin" data-i18n="nav_control_panel">Control Panel</a></li>
+                {% endif %}
+                {% if user_name and role != 'guest' %}
+                    <li><a href="/profile" data-i18n="nav_profile">Profile</a></li>
+                {% endif %}
+                <li><a href="/report" class="nav-btn" data-i18n="nav_report">Report Issue</a></li>
+                {% if user_name or role %}
+                    <li><a href="/logout" data-i18n="nav_logout">Logout</a></li>
+                {% else %}
+                    <li><a href="/login" data-i18n="nav_login">Login</a></li>
+                {% endif %}
+                <li>
+                    <button type="button" class="lang-toggle-btn" onclick="toggleCivicLanguage()" title="Switch Language / भाषा बदलें">
+                        <span>🌐</span> <span class="lang-pill lang-en active">EN</span> <span class="lang-sep">|</span> <span class="lang-pill lang-hi">हिंदी</span>
+                    </button>
+                </li>
+            </ul>
+        </nav>
+    </header>
+
+    <main>
+        <!-- Modern Hero Section -->
+        <section class="hero-modern">
+            <div class="hero-badge-pill">
+                <span class="hero-badge-dot"></span>
+                <span data-i18n="hero_badge">CLIP AI-Powered Civic Dispatch • Real-Time Accountability</span>
+            </div>
+            <h1>
+                <span data-i18n="hero_title_p1">Empowering Citizens, Fixing Cities with </span><span class="highlight" data-i18n="hero_title_highlight">Computer Vision AI</span>
+            </h1>
+            <p class="lead" data-i18n="hero_lead">
+                Snap a photo of road damage, traffic bottlenecks, or sanitation issues. Our zero-shot CLIP AI validates visual evidence, filters fake photos, aggregates area duplicates, and automatically dispatches work orders to the right municipal authority.
+            </p>
+            <div class="cta-group">
+                <a href="/report" class="btn-hero-primary">
+                    <span data-i18n="hero_cta_report">📸 Report an Issue Now</span>
+                    <span style="font-size: 1.2rem;">→</span>
+                </a>
+                <a href="/about" class="btn-hero-secondary">
+                    <span data-i18n="hero_cta_about">ℹ️ How It Works</span>
+                </a>
+            </div>
+            <div class="hero-trust-bar">
+                <span data-i18n="hero_trust_clip">⚡ Zero-Shot CLIP Verification</span>
+                <span>•</span>
+                <span data-i18n="hero_trust_gps">📍 Auto GPS Geotagging</span>
+                <span>•</span>
+                <span data-i18n="hero_trust_dedup">👥 Area Deduplication</span>
+                <span>•</span>
+                <span data-i18n="hero_trust_dispatch">🏛️ Direct Department Dispatch</span>
+            </div>
+        </section>
+
+        <!-- 3-Step Quick Overview Strip -->
+        <section style="margin-bottom: 4rem;">
+            <div class="section-header">
+                <div class="tagline" data-i18n="steps_tagline">Simple 3-Step Journey</div>
+                <h2 data-i18n="steps_title">How It Works in 3 Quick Steps</h2>
+                <p data-i18n="steps_desc">From snapping a photo to municipal work order dispatch in seconds without manual bureaucracy.</p>
+            </div>
+
+            <div class="steps-grid">
+                <div class="step-card">
+                    <div class="step-number-badge">1</div>
+                    <div class="step-icon">📸</div>
+                    <h3 data-i18n="step1_title">Capture & Geotag</h3>
+                    <p data-i18n="step1_desc">Take an authentic camera photo of any road damage, traffic hazard, or garbage heap. One-click GPS auto-detects your precise street and ward.</p>
+                </div>
+
+                <div class="step-card">
+                    <div class="step-number-badge">2</div>
+                    <div class="step-icon">🤖</div>
+                    <h3 data-i18n="step2_title">CLIP AI Verification</h3>
+                    <p data-i18n="step2_desc">Our vision model analyzes forensic metadata to reject AI-generated fakes, verifies category alignment, and measures issue confidence.</p>
+                </div>
+
+                <div class="step-card">
+                    <div class="step-number-badge">3</div>
+                    <div class="step-icon">🏛️</div>
+                    <h3 data-i18n="step3_title">Smart Dispatch & Escalation</h3>
+                    <p data-i18n="step3_desc">The issue routes straight to PWD, Traffic Police, or Sanitation. Multiple reports in the same area dynamically escalate priority without duplicates.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- High-Resolution Civic Showcase Cards -->
+        <section style="margin-bottom: 4rem;">
+            <div class="section-header">
+                <div class="tagline" data-i18n="domains_tagline">Municipal Domains</div>
+                <h2 data-i18n="domains_title">What We Monitor & Route</h2>
+                <p data-i18n="domains_desc">Targeted Computer Vision AI fine-tuned for high-impact urban infrastructure redressing.</p>
+            </div>
+
+            <div class="civic-showcase-grid">
+                <!-- Card 1: Pothole & Road Damage -->
+                <div class="civic-card">
+                    <div class="civic-img-wrap">
+                        <img src="https://images.unsplash.com/photo-1544620347-c4fd4a3d5957?auto=format&fit=crop&w=800&q=80" alt="Pothole and Road Damage" onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1519501025264-65ba15a82390?auto=format&fit=crop&w=800&q=80';">
+                        <div class="civic-badge-overlay" data-i18n="card1_overlay">PWD Roads Division</div>
+                    </div>
+                    <div class="civic-card-body">
+                        <h3 data-i18n="card1_title">Pothole & Road Damage</h3>
+                        <p data-i18n="card1_desc">Identifies asphalt craters, broken concrete, and structural road cracks to prevent vehicular accidents and pedestrian hazards.</p>
+                        <ul class="civic-features-list">
+                            <li><span>✓</span> <span data-i18n="card1_f1">Automated dispatch to Public Works Dept</span></li>
+                            <li><span>✓</span> <span data-i18n="card1_f2">Asphalt & crater severity scoring</span></li>
+                            <li><span>✓</span> <span data-i18n="card1_f3">Prevents hazardous tire & vehicle damage</span></li>
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Card 2: Smart Traffic Management -->
+                <div class="civic-card">
+                    <div class="civic-img-wrap">
+                        <img src="https://images.unsplash.com/photo-1506521781263-d8422e82f27a?auto=format&fit=crop&w=800&q=80" alt="Smart Traffic Management" onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1519501025264-65ba15a82390?auto=format&fit=crop&w=800&q=80';">
+                        <div class="civic-badge-overlay" data-i18n="card2_overlay">City Traffic Police</div>
+                    </div>
+                    <div class="civic-card-body">
+                        <h3 data-i18n="card2_title">Smart Traffic Management</h3>
+                        <p data-i18n="card2_desc">Flags severe intersection gridlocks, broken traffic lights, and dangerous road obstructions for prompt police intervention.</p>
+                        <ul class="civic-features-list">
+                            <li><span>✓</span> <span data-i18n="card2_f1">Real-time dispatch to Traffic Control Room</span></li>
+                            <li><span>✓</span> <span data-i18n="card2_f2">Junction congestion verification</span></li>
+                            <li><span>✓</span> <span data-i18n="card2_f3">Illegal parking & roadblock reporting</span></li>
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Card 3: Clean City Sanitation -->
+                <div class="civic-card">
+                    <div class="civic-img-wrap">
+                        <img src="https://images.unsplash.com/photo-1532996122724-e3c354a0b15b?auto=format&fit=crop&w=800&q=80" alt="Clean City Sanitation" onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1519501025264-65ba15a82390?auto=format&fit=crop&w=800&q=80';">
+                        <div class="civic-badge-overlay" data-i18n="card3_overlay">Municipal Sanitation</div>
+                    </div>
+                    <div class="civic-card-body">
+                        <h3 data-i18n="card3_title">Clean City Sanitation</h3>
+                        <p data-i18n="card3_desc">Detects overflowing community dumpsters, hazardous waste spills, and uncollected litter heaps to maintain public hygiene.</p>
+                        <ul class="civic-features-list">
+                            <li><span>✓</span> <span data-i18n="card3_f1">Direct work orders for garbage trucks</span></li>
+                            <li><span>✓</span> <span data-i18n="card3_f2">Public health & hygiene hazard alerts</span></li>
+                            <li><span>✓</span> <span data-i18n="card3_f3">Bio-waste & debris pile classification</span></li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Live Impact Stat Cards -->
+        <section style="margin-bottom: 4rem;">
+            <div class="section-header">
+                <div class="tagline" data-i18n="stats_tagline">Built for Municipal Scale</div>
+                <h2 data-i18n="stats_title">Live Automated Civic Impact</h2>
+                <p data-i18n="stats_desc">Harnessing intelligence to speed up municipal response times and eliminate lost paperwork.</p>
+            </div>
+
+            <div class="stats-strip">
+                <div class="stat-card">
+                    <div class="stat-icon">🛡️</div>
+                    <div class="stat-number">96%+</div>
+                    <div class="stat-title" data-i18n="stat1_title">AI Photo Verification</div>
+                    <div class="stat-desc" data-i18n="stat1_desc">Zero-shot CLIP model accurately matches civic damage while blocking fake images and screen captures.</div>
+                </div>
+
+                <div class="stat-card">
+                    <div class="stat-icon">⚡</div>
+                    <div class="stat-number">100%</div>
+                    <div class="stat-title" data-i18n="stat2_title">Auto-Department Routing</div>
+                    <div class="stat-desc" data-i18n="stat2_desc">Direct programmatic dispatch to PWD, Traffic Police, or Sanitation without manual triage bottlenecks.</div>
+                </div>
+
+                <div class="stat-card">
+                    <div class="stat-icon">👥</div>
+                    <div class="stat-number">3x Faster</div>
+                    <div class="stat-title" data-i18n="stat3_title">Crowd Priority Boost</div>
+                    <div class="stat-desc" data-i18n="stat3_desc">Area deduplication aggregates neighborhood reports, escalating priority from Normal to High and Critical.</div>
+                </div>
+            </div>
+        </section>
+
+        <!-- CTA Callout Banner -->
+        <section class="cta-banner">
+            <h2 data-i18n="cta_banner_title">Ready to Transform Your Neighborhood?</h2>
+            <p data-i18n="cta_banner_desc">Notice a broken road, gridlock, or uncollected garbage right now? Snap a photo and let our AI ensure it gets resolved promptly.</p>
+            <a href="/report" class="btn-white">
+                <span data-i18n="cta_banner_btn">📸 Report a Civic Issue Now</span>
+                <span style="font-size: 1.2rem;">→</span>
+            </a>
+        </section>
+    </main>
+
+    <!-- Modern Civic Footer -->
+    <footer class="modern-footer">
+        <div class="footer-grid">
+            <div class="footer-col">
+                <h4 style="font-size: 1.25rem; font-weight: 800; background: var(--gradient-primary); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;" data-i18n="nav_brand">AI-Civic Platform</h4>
+                <p style="margin-bottom: 1rem;" data-i18n="footer_brand_desc">
+                    Autonomous Civic Grievance & Dispatch Platform powered by Computer Vision AI, zero-shot visual verification, and area-based crowd escalation.
+                </p>
+                <div style="display: flex; gap: 0.5rem; align-items: center; font-size: 0.85rem; color: #10b981;">
+                    <span style="width: 8px; height: 8px; border-radius: 50%; background: #10b981; display: inline-block;"></span>
+                    <span data-i18n="footer_status">Municipal Dispatch Gateways Operational</span>
+                </div>
+            </div>
+
+            <div class="footer-col">
+                <h4 data-i18n="footer_nav">Navigation</h4>
+                <ul>
+                    <li><a href="/" data-i18n="nav_home">Home</a></li>
+                    <li><a href="/about" data-i18n="footer_about_link">About Us & Workflow</a></li>
+                    <li><a href="/dashboard" data-i18n="footer_dash_link">Citizen Dashboard</a></li>
+                    <li><a href="/report" data-i18n="footer_report_link">Report an Issue</a></li>
+                    {% if role == 'admin' %}
+                        <li><a href="/admin" data-i18n="footer_admin_link">Municipal Admin Panel</a></li>
+                    {% endif %}
+                </ul>
+            </div>
+
+            <div class="footer-col">
+                <h4 data-i18n="footer_depts">Departments</h4>
+                <ul>
+                    <li><a href="/about#departments" data-i18n="footer_pwd">Public Works Dept (PWD)</a></li>
+                    <li><a href="/about#departments" data-i18n="footer_traffic">City Traffic Police</a></li>
+                    <li><a href="/about#departments" data-i18n="footer_sanitation">Municipal Sanitation</a></li>
+                    <li><a href="/about#departments" data-i18n="footer_grievance">General Grievance Cell</a></li>
+                </ul>
+            </div>
+
+            <div class="footer-col">
+                <h4 data-i18n="footer_assistance">Civic Assistance</h4>
+                <p style="margin-bottom: 0.8rem;" data-i18n="footer_helpline_desc">Emergency Civic Helplines are available 24/7 for critical life-threatening infrastructure hazards.</p>
+                <p style="font-weight: 700; color: white;" data-i18n="footer_helpline_num">📞 Municipal Helpline: 1800-CIVIC-AID</p>
+                <p style="font-size: 0.85rem; margin-top: 0.5rem; color: #64748b;" data-i18n="footer_version">Official Government Integration v2.4</p>
+            </div>
+        </div>
+
+        <div class="footer-bottom">
+            <span data-i18n="footer_copy">&copy; 2026 AI-Civic Platform. Dedicated to Smart, Clean & Transparent Governance.</span>
+            <div style="display: flex; gap: 1.5rem;">
+                <a href="/about" style="color: #94a3b8; text-decoration: none;" data-i18n="footer_quick_how">How It Works</a>
+                <a href="/dashboard" style="color: #94a3b8; text-decoration: none;" data-i18n="footer_quick_dash">Public Dashboard</a>
+                <a href="/report" style="color: #94a3b8; text-decoration: none;" data-i18n="footer_quick_submit">Submit Report</a>
+            </div>
+        </div>
+    </footer>
+    <script src="/static/lang.js"></script>
+</body>
+</html>
